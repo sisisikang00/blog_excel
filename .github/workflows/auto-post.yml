@@ -51,7 +51,7 @@ jobs:
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           SUPABASE_STORAGE_BUCKET: ${{ secrets.SUPABASE_STORAGE_BUCKET }}
-          NEXT_PUBLIC_SITE_ID: ${{ secrets.NEXT_PUBLIC_SITE_ID || 'sheet-fix' }}
+          NEXT_PUBLIC_SITE_ID: ${{ secrets.NEXT_PUBLIC_SITE_ID }}
         run: npx tsx scripts/auto-post.ts
 
       - name: Commit and push updated keywords.json
