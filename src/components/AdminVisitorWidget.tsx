@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { BarChart3, RefreshCw, X } from "lucide-react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { BarChart3, Lock, LogOut, RefreshCw, X } from "lucide-react";
+import { getBrowserSupabaseClient } from "@/lib/supabase-browser";
 
 interface VisitorStats {
   siteId: string;
@@ -14,88 +15,148 @@ const ADMIN_KEY_STORAGE = "sheetfix_admin_key";
 export function AdminVisitorWidget() {
   const [stats, setStats] = useState<VisitorStats | null>(null);
   const [loading, setLoading] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [email, setEmail] = useState("skygod154@naver.com");
+  const [password, setPassword] = useState("");
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [signingIn, setSigningIn] = useState(false);
 
-  const fetchStats = useCallback(async (adminKey: string) => {
-    if (!adminKey) return;
-    setLoading(true);
-    try {
-      const res = await fetch("/api/admin/stats", {
-        headers: { "x-admin-key": adminKey },
-        cache: "no-store",
-      });
-      if (!res.ok) {
+  const fetchStatsWithHeaders = useCallback(
+    async (headers: Record<string, string>) => {
+      setLoading(true);
+      try {
+        const res = await fetch("/api/admin/stats", {
+          headers,
+          cache: "no-store",
+        });
+        if (!res.ok) {
+          setStats(null);
+          return false;
+        }
+        const data = (await res.json()) as VisitorStats;
+        setStats(data);
+        console.info(
+          `[SheetFix Admin | ${data.siteId}] 오늘 방문자: ${data.todayViews.toLocaleString()} / 누적 방문자: ${data.totalViews.toLocaleString()}`
+        );
+        return true;
+      } catch {
         setStats(null);
-        return;
+        return false;
+      } finally {
+        setLoading(false);
       }
-      const data = (await res.json()) as VisitorStats;
-      setStats(data);
-      console.info(
-        `[SheetFix Admin | ${data.siteId}] 오늘 방문자: ${data.todayViews.toLocaleString()} / 누적 방문자: ${data.totalViews.toLocaleString()}`
-      );
-    } catch {
-      setStats(null);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+    },
+    []
+  );
 
-  useEffect(() => {
+  const checkExistingAuth = useCallback(async () => {
+    // 1. Check Supabase logged-in admin session first
+    const supabase = getBrowserSupabaseClient();
+    if (supabase) {
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (token) {
+        const ok = await fetchStatsWithHeaders({
+          Authorization: `Bearer ${token}`,
+        });
+        if (ok) return;
+      }
+    }
+
+    // 2. Fallback: admin_key in URL or localStorage
     try {
       const params = new URLSearchParams(window.location.search);
       const urlKey = params.get("admin_key")?.trim();
-
       if (urlKey) {
         window.localStorage.setItem(ADMIN_KEY_STORAGE, urlKey);
         params.delete("admin_key");
         const cleanQuery = params.toString();
         const cleanUrl = `${window.location.pathname}${cleanQuery ? `?${cleanQuery}` : ""}${window.location.hash}`;
         window.history.replaceState({}, "", cleanUrl);
-        void fetchStats(urlKey);
+        await fetchStatsWithHeaders({ "x-admin-key": urlKey });
         return;
       }
 
       const savedKey = window.localStorage.getItem(ADMIN_KEY_STORAGE)?.trim();
       if (savedKey) {
-        void fetchStats(savedKey);
+        await fetchStatsWithHeaders({ "x-admin-key": savedKey });
       }
     } catch {
-      // localStorage 접근 불가 시 조용히 무시
+      // ignore
     }
-  }, [fetchStats]);
+  }, [fetchStatsWithHeaders]);
 
-  // 관리자 단축키 (Ctrl + Shift + L)로 키 입력 토글
   useEffect(() => {
+    void checkExistingAuth();
+  }, [checkExistingAuth]);
+
+  useEffect(() => {
+    const onOpenModal = () => {
+      setAuthError(null);
+      setModalOpen(true);
+    };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "l") {
         e.preventDefault();
-        const input = window.prompt("SheetFix 관리자 통계 키를 입력하세요:");
-        if (input && input.trim()) {
-          try {
-            window.localStorage.setItem(ADMIN_KEY_STORAGE, input.trim());
-          } catch {
-            // ignore
-          }
-          void fetchStats(input.trim());
-        }
+        setAuthError(null);
+        setModalOpen(true);
       }
     };
+
+    window.addEventListener("sheetfix:open-admin-login", onOpenModal);
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [fetchStats]);
+    return () => {
+      window.removeEventListener("sheetfix:open-admin-login", onOpenModal);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, []);
 
-  // 일반 방문자에게는 DOM 자체를 렌더링하지 않음
-  if (!stats) {
-    return null;
-  }
+  const handleLogin = async (e: FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+    setSigningIn(true);
 
-  const handleRefresh = () => {
-    const savedKey = window.localStorage.getItem(ADMIN_KEY_STORAGE)?.trim();
-    if (savedKey) {
-      void fetchStats(savedKey);
+    try {
+      const supabase = getBrowserSupabaseClient();
+      if (!supabase) {
+        setAuthError("Supabase 환경변수가 설정되지 않았습니다.");
+        return;
+      }
+
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+
+      if (error || !data.session?.access_token) {
+        setAuthError("아이디 또는 비밀번호가 올바르지 않습니다.");
+        return;
+      }
+
+      const ok = await fetchStatsWithHeaders({
+        Authorization: `Bearer ${data.session.access_token}`,
+      });
+
+      if (!ok) {
+        await supabase.auth.signOut();
+        setAuthError("관리자 권한이 없는 계정입니다.");
+        return;
+      }
+
+      setPassword("");
+      setModalOpen(false);
+    } catch {
+      setAuthError("로그인 처리 중 오류가 발생했습니다.");
+    } finally {
+      setSigningIn(false);
     }
   };
 
-  const handleClose = () => {
+  const handleLogout = async () => {
+    const supabase = getBrowserSupabaseClient();
+    if (supabase) {
+      await supabase.auth.signOut();
+    }
     try {
       window.localStorage.removeItem(ADMIN_KEY_STORAGE);
     } catch {
@@ -104,51 +165,131 @@ export function AdminVisitorWidget() {
     setStats(null);
   };
 
-  return (
-    <aside
-      aria-label="관리자 방문자 통계"
-      className="fixed right-4 bottom-4 z-50 w-60 rounded-xl border border-[#107c41]/30 bg-slate-900/95 p-3.5 text-white shadow-xl backdrop-blur-md"
-    >
-      <div className="flex items-center justify-between border-b border-slate-700/80 pb-2">
-        <div className="flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-400">
-          <BarChart3 className="h-3.5 w-3.5" />
-          ADMIN · {stats.siteId}
-        </div>
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={handleRefresh}
-            disabled={loading}
-            title="새로고침"
-            className="rounded p-1 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-          </button>
-          <button
-            type="button"
-            onClick={handleClose}
-            title="관리자 위젯 숨기기"
-            className="rounded p-1 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      </div>
+  // 일반 방문자 화면과 HTML에는 아무것도 렌더링하지 않음
+  if (!stats && !modalOpen) {
+    return null;
+  }
 
-      <div className="mt-2.5 grid grid-cols-2 gap-2 text-center">
-        <div className="rounded-lg bg-slate-800/90 px-2 py-2">
-          <div className="text-[10px] font-medium text-slate-400">오늘 방문</div>
-          <div className="mt-0.5 font-mono text-base font-extrabold text-emerald-400">
-            {stats.todayViews.toLocaleString()}
+  return (
+    <>
+      {modalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="관리자 로그인"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+        >
+          <div className="w-full max-w-sm rounded-2xl border border-[#dce5df] bg-white p-6 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
+                <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#107c41] text-white">
+                  <Lock className="h-3.5 w-3.5" />
+                </span>
+                시트픽스 관리자 로그인
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleLogin} className="mt-5 space-y-3.5">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600">
+                  관리자 이메일
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#107c41] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-600">
+                  비밀번호
+                </label>
+                <input
+                  type="password"
+                  required
+                  autoFocus
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Supabase 계정 비밀번호"
+                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#107c41] focus:outline-none"
+                />
+              </div>
+
+              {authError && (
+                <p className="rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+                  {authError}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={signingIn}
+                className="w-full rounded-lg bg-[#107c41] py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#0b5c2f] disabled:opacity-60"
+              >
+                {signingIn ? "로그인 중..." : "관리자 로그인"}
+              </button>
+            </form>
           </div>
         </div>
-        <div className="rounded-lg bg-slate-800/90 px-2 py-2">
-          <div className="text-[10px] font-medium text-slate-400">누적 방문</div>
-          <div className="mt-0.5 font-mono text-base font-extrabold text-white">
-            {stats.totalViews.toLocaleString()}
+      )}
+
+      {stats && (
+        <aside
+          aria-label="관리자 방문자 통계"
+          className="fixed right-4 bottom-4 z-50 w-60 rounded-xl border border-[#107c41]/30 bg-slate-900/95 p-3.5 text-white shadow-xl backdrop-blur-md"
+        >
+          <div className="flex items-center justify-between border-b border-slate-700/80 pb-2">
+            <div className="flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-400">
+              <BarChart3 className="h-3.5 w-3.5" />
+              ADMIN · {stats.siteId}
+            </div>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => void checkExistingAuth()}
+                disabled={loading}
+                title="새로고침"
+                className="rounded p-1 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleLogout()}
+                title="관리자 로그아웃"
+                className="rounded p-1 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
-        </div>
-      </div>
-    </aside>
+
+          <div className="mt-2.5 grid grid-cols-2 gap-2 text-center">
+            <div className="rounded-lg bg-slate-800/90 px-2 py-2">
+              <div className="text-[10px] font-medium text-slate-400">오늘 방문</div>
+              <div className="mt-0.5 font-mono text-base font-extrabold text-emerald-400">
+                {stats.todayViews.toLocaleString()}
+              </div>
+            </div>
+            <div className="rounded-lg bg-slate-800/90 px-2 py-2">
+              <div className="text-[10px] font-medium text-slate-400">누적 방문</div>
+              <div className="mt-0.5 font-mono text-base font-extrabold text-white">
+                {stats.totalViews.toLocaleString()}
+              </div>
+            </div>
+          </div>
+        </aside>
+      )}
+    </>
   );
 }

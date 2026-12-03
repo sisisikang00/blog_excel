@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SITE_CONFIG } from "@/lib/site";
+import { AdminLoginTrigger } from "@/components/AdminLoginTrigger";
 
 export function Footer() {
   const year = new Date().getFullYear();
@@ -51,9 +52,12 @@ export function Footer() {
 
         <div className="mt-8 flex flex-col items-start justify-between gap-2 border-t border-slate-100 pt-6 text-xs text-slate-500 sm:flex-row sm:items-center">
           <p>© {year} {SITE_CONFIG.fullName}. All rights reserved.</p>
-          <p className="font-mono text-[11px] text-slate-400">
-            Excel &amp; Google Sheets Troubleshooting Knowledge Base
-          </p>
+          <div className="flex items-center gap-2">
+            <p className="font-mono text-[11px] text-slate-400">
+              Excel &amp; Google Sheets Troubleshooting Knowledge Base
+            </p>
+            <AdminLoginTrigger />
+          </div>
         </div>
       </div>
     </footer>

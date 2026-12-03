@@ -57,15 +57,6 @@ export function Header() {
             </Link>
           ))}
         </nav>
-
-        <div className="flex items-center gap-2">
-          <Link
-            href="/rss.xml"
-            className="inline-flex items-center gap-1 rounded-md border border-[#dce5df] bg-[#f8fbf9] px-2.5 py-1.5 font-mono text-xs font-semibold text-slate-600 transition-colors hover:border-[#107c41] hover:text-[#107c41]"
-          >
-            RSS
-          </Link>
-        </div>
       </div>
     </header>
   );
