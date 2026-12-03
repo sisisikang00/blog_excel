@@ -38,7 +38,8 @@ jobs:
 
       - name: Skip delay for manual dispatch
         if: github.event_name == 'workflow_dispatch'
-        run: echo "[SheetFix] 수동 테스트(workflow_dispatch) 실행: 대기 없이 즉시 발행합니다."
+        run: |
+          echo "[SheetFix] 수동 테스트(workflow_dispatch) 실행 - 대기 없이 즉시 발행합니다."
 
       - name: Run auto-post script
         env:
