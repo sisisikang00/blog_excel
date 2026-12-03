@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { Header } from "@/components/Header";
-import { Navigation } from "@/components/Navigation";
 import { Footer } from "@/components/Footer";
 import { PageViewTracker } from "@/components/PageViewTracker";
 import { AdminVisitorWidget } from "@/components/AdminVisitorWidget";
@@ -35,7 +34,6 @@ export const metadata: Metadata = {
     siteName: SITE_CONFIG.fullName,
     title: `${SITE_CONFIG.fullName} | ${SITE_CONFIG.tagline}`,
     description: SITE_CONFIG.description,
-    images: [{ url: "/icon-512.png", width: 512, height: 512, alt: "SheetFix" }],
   },
   twitter: {
     card: "summary_large_image",
@@ -64,13 +62,12 @@ export default function RootLayout({
           crossOrigin="anonymous"
         />
         <link
-          href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+KR:wght@400;500;700;800;900&display=swap"
+          href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap"
           rel="stylesheet"
         />
       </head>
-      <body className="flex min-h-screen flex-col bg-white text-[#111111]">
+      <body className="flex min-h-screen flex-col">
         <Header />
-        <Navigation />
         <main className="flex-1">{children}</main>
         <Footer />
         <PageViewTracker />

@@ -1,6 +1,6 @@
 import Link from "next/link";
+import { ArrowUpRight, Calendar } from "lucide-react";
 import { formatKoreanDate, type PostSummary } from "@/lib/posts";
-import { getDisplayCategoryMeta } from "@/lib/site";
 
 interface PostCardProps {
   post: PostSummary;
@@ -8,58 +8,60 @@ interface PostCardProps {
 
 export function PostCard({ post }: PostCardProps) {
   const displayDate = formatKoreanDate(post.created_at);
-  const meta = getDisplayCategoryMeta(post.category);
 
   return (
-    <article className="group h-full border-2 border-[#111111] bg-white transition-colors hover:bg-[#F4F4F4]">
+    <article className="group flex flex-col overflow-hidden rounded-xl border border-[#dce5df] bg-white transition-all duration-200 hover:-translate-y-0.5 hover:border-[#107c41] hover:shadow-md">
       <Link
         href={`/posts/${encodeURIComponent(post.slug)}`}
-        className="flex h-full items-stretch gap-4 p-4"
+        className="relative block aspect-[16/9] w-full overflow-hidden bg-[#edf4f0]"
       >
-        {/* Left Square Thumbnail or Category Icon */}
-        <div className="flex h-[92px] w-[92px] shrink-0 items-center justify-center overflow-hidden border border-[#111111]/15 bg-[#F4F4F4] sm:h-[108px] sm:w-[108px]">
-          {post.thumbnail ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={post.thumbnail}
-              alt={post.title}
-              loading="lazy"
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={meta.icon}
-              alt={meta.label}
-              className="h-14 w-14 sm:h-16 sm:w-16"
-            />
-          )}
-        </div>
-
-        {/* Right Info Stack: Category Tag -> 2-line Title -> Date */}
-        <div className="flex min-w-0 flex-1 flex-col justify-between">
-          <div>
-            <span className="inline-block bg-[#B7FF00] px-2.5 py-0.5 text-xs font-extrabold text-[#111111]">
-              {meta.label}
+        {post.thumbnail ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={post.thumbnail}
+            alt={post.title}
+            loading="lazy"
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+          />
+        ) : (
+          <div className="sheet-grid-bg flex h-full w-full flex-col items-center justify-center p-4 text-center">
+            <span className="rounded-md bg-[#107c41] px-2.5 py-1 font-mono text-xs font-bold text-white">
+              =FIX()
             </span>
-
-            <h3 className="mt-2 line-clamp-2 text-[16px] leading-snug font-extrabold tracking-tight text-[#111111] group-hover:underline sm:text-[18px]">
-              {post.title}
-            </h3>
+            <span className="mt-2 text-xs font-semibold text-slate-500">
+              {post.category}
+            </span>
           </div>
-
-          <div className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-[#555555]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/assets/icons/calendar.svg"
-              alt=""
-              aria-hidden="true"
-              className="h-3.5 w-3.5 shrink-0"
-            />
-            <time dateTime={post.created_at}>{displayDate}</time>
-          </div>
-        </div>
+        )}
+        <span className="absolute top-3 left-3 rounded-md bg-slate-900/80 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur-xs">
+          {post.category}
+        </span>
       </Link>
+
+      <div className="flex flex-1 flex-col p-5">
+        <div className="flex items-center justify-between text-xs text-slate-500">
+          <span className="inline-flex items-center gap-1 font-mono">
+            <Calendar className="h-3.5 w-3.5 text-[#107c41]" />
+            {displayDate}
+          </span>
+          <span className="inline-flex items-center gap-0.5 font-semibold text-[#107c41] opacity-0 transition-opacity group-hover:opacity-100">
+            해결법 보기
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </span>
+        </div>
+
+        <h2 className="mt-2.5 line-clamp-2 text-lg leading-snug font-extrabold tracking-tight text-slate-900 transition-colors group-hover:text-[#107c41]">
+          <Link href={`/posts/${encodeURIComponent(post.slug)}`}>
+            {post.title}
+          </Link>
+        </h2>
+
+        {post.excerpt && (
+          <p className="mt-2.5 line-clamp-3 flex-1 text-sm leading-relaxed text-slate-600">
+            {post.excerpt}
+          </p>
+        )}
+      </div>
     </article>
   );
 }
