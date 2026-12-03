@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 240" fill="none">
+  <!-- Tilted Excel Workbook -->
+  <g transform="translate(20, 32) rotate(-5)">
+    <!-- Back Sheet -->
+    <rect x="44" y="10" width="102" height="136" fill="#00C853" stroke="#111111" stroke-width="5"/>
+    <rect x="46" y="54" width="98" height="44" fill="#00A844"/>
+    <rect x="46" y="98" width="98" height="46" fill="#008C3A"/>
+    <!-- Front X Badge -->
+    <rect x="8" y="34" width="84" height="86" fill="#007B33" stroke="#111111" stroke-width="5"/>
+    <path d="M31 55 L69 99 M69 55 L31 99" stroke="#FFFFFF" stroke-width="11" stroke-linecap="square"/>
+  </g>
+
+  <!-- Tilted Google Sheets Document -->
+  <g transform="translate(174, 14) rotate(8)">
+    <path d="M8 6 H96 L124 34 V156 H8 V6 Z" fill="#00C853" stroke="#111111" stroke-width="5" stroke-linejoin="miter"/>
+    <path d="M96 6 V34 H124" fill="#B7FF00" stroke="#111111" stroke-width="4.5" stroke-linejoin="miter"/>
+    <!-- Grid inside Google Sheets -->
+    <rect x="28" y="58" width="76" height="68" fill="none" stroke="#FFFFFF" stroke-width="5.5"/>
+    <line x1="28" y1="81" x2="104" y2="81" stroke="#FFFFFF" stroke-width="5"/>
+    <line x1="28" y1="104" x2="104" y2="104" stroke="#FFFFFF" stroke-width="5"/>
+    <line x1="66" y1="58" x2="66" y2="126" stroke="#FFFFFF" stroke-width="5"/>
+  </g>
+
+  <!-- Click Burst & Pointer Cursor -->
+  <g transform="translate(132, 118)">
+    <!-- White sticker halo behind burst/cursor for crisp contrast -->
+    <polygon points="33,2 45,0 41,24 31,22" fill="#FF4D00" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="miter"/>
+    <polygon points="56,12 76,4 67,27 53,23" fill="#FF4D00" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="miter"/>
+    <polygon points="5,26 22,29 18,41 2,35" fill="#FF4D00" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="miter"/>
+    <!-- Cursor outer white halo -->
+    <path d="M34 32 L45 86 L59 71 L75 90 L87 79 L71 60 L90 54 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="12" stroke-linejoin="miter"/>
+    <!-- Cursor crisp black outline -->
+    <path d="M34 32 L45 86 L59 71 L75 90 L87 79 L71 60 L90 54 Z" fill="#FFFFFF" stroke="#111111" stroke-width="5" stroke-linejoin="miter"/>
+  </g>
+</svg>

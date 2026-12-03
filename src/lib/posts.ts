@@ -1,4 +1,4 @@
-import { SITE_ID } from "@/lib/site";
+import { resolveDbCategories, SITE_ID } from "@/lib/site";
 import { getPublicSupabaseClient, getServerSupabaseClient } from "@/lib/supabase";
 
 export interface BlogPost {
@@ -49,7 +49,12 @@ export async function getPublishedPosts(options?: {
     .order("created_at", { ascending: false });
 
   if (options?.category && options.category !== "전체") {
-    q = q.eq("category", options.category);
+    const matched = resolveDbCategories(options.category);
+    if (matched.length === 1) {
+      q = q.eq("category", matched[0]);
+    } else {
+      q = q.in("category", matched);
+    }
   }
 
   if (options?.query && options.query.trim()) {
