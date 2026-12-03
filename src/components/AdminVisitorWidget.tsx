@@ -177,20 +177,20 @@ export function AdminVisitorWidget() {
           role="dialog"
           aria-modal="true"
           aria-label="관리자 로그인"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#111111]/70 p-4"
         >
-          <div className="w-full max-w-sm rounded-2xl border border-[#dce5df] bg-white p-6 shadow-2xl">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
-                <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#107c41] text-white">
+          <div className="w-full max-w-sm border-2 border-[#111111] bg-[#FFFFFF] p-6">
+            <div className="flex items-center justify-between border-b-2 border-[#111111] pb-3">
+              <div className="flex items-center gap-2 text-sm font-black text-[#111111]">
+                <span className="inline-flex h-7 w-7 items-center justify-center border-2 border-[#111111] bg-[#B7FF00] text-[#111111]">
                   <Lock className="h-3.5 w-3.5" />
                 </span>
-                시트픽스 관리자 로그인
+                SheetFix 관리자 로그인
               </div>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                className="border-2 border-[#111111] p-1 text-[#111111] hover:bg-[#FF4D00] hover:text-[#FFFFFF]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -198,7 +198,7 @@ export function AdminVisitorWidget() {
 
             <form onSubmit={handleLogin} className="mt-5 space-y-3.5">
               <div>
-                <label className="block text-xs font-semibold text-slate-600">
+                <label className="block text-xs font-extrabold text-[#111111]">
                   관리자 이메일
                 </label>
                 <input
@@ -206,12 +206,12 @@ export function AdminVisitorWidget() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#107c41] focus:outline-none"
+                  className="mt-1 w-full border-2 border-[#111111] px-3 py-2 text-sm font-semibold text-[#111111] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-600">
+                <label className="block text-xs font-extrabold text-[#111111]">
                   비밀번호
                 </label>
                 <input
@@ -221,12 +221,12 @@ export function AdminVisitorWidget() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Supabase 계정 비밀번호"
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-[#107c41] focus:outline-none"
+                  className="mt-1 w-full border-2 border-[#111111] px-3 py-2 text-sm font-semibold text-[#111111] focus:outline-none"
                 />
               </div>
 
               {authError && (
-                <p className="rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+                <p className="border-2 border-[#FF4D00] bg-[#FFF1E8] px-3 py-2 text-xs font-bold text-[#FF4D00]">
                   {authError}
                 </p>
               )}
@@ -234,7 +234,7 @@ export function AdminVisitorWidget() {
               <button
                 type="submit"
                 disabled={signingIn}
-                className="w-full rounded-lg bg-[#107c41] py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#0b5c2f] disabled:opacity-60"
+                className="w-full border-2 border-[#111111] bg-[#B7FF00] py-2.5 text-sm font-black text-[#111111] hover:bg-[#FF4D00] hover:text-[#FFFFFF] disabled:opacity-60"
               >
                 {signingIn ? "로그인 중..." : "관리자 로그인"}
               </button>
@@ -246,10 +246,10 @@ export function AdminVisitorWidget() {
       {stats && (
         <aside
           aria-label="관리자 방문자 통계"
-          className="fixed right-4 bottom-4 z-50 w-60 rounded-xl border border-[#107c41]/30 bg-slate-900/95 p-3.5 text-white shadow-xl backdrop-blur-md"
+          className="fixed right-4 bottom-4 z-50 w-60 border-2 border-[#111111] bg-[#111111] p-3.5 text-[#FFFFFF]"
         >
-          <div className="flex items-center justify-between border-b border-slate-700/80 pb-2">
-            <div className="flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-400">
+          <div className="flex items-center justify-between border-b border-[#FFFFFF]/20 pb-2">
+            <div className="flex items-center gap-1.5 font-mono text-[11px] font-bold text-[#B7FF00]">
               <BarChart3 className="h-3.5 w-3.5" />
               ADMIN · {stats.siteId}
             </div>
@@ -259,7 +259,7 @@ export function AdminVisitorWidget() {
                 onClick={() => void checkExistingAuth()}
                 disabled={loading}
                 title="새로고침"
-                className="rounded p-1 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white"
+                className="p-1 text-[#FFFFFF]/70 hover:bg-[#B7FF00] hover:text-[#111111]"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
               </button>
@@ -267,7 +267,7 @@ export function AdminVisitorWidget() {
                 type="button"
                 onClick={() => void handleLogout()}
                 title="관리자 로그아웃"
-                className="rounded p-1 text-slate-400 transition-colors hover:bg-slate-800 hover:text-white"
+                className="p-1 text-[#FFFFFF]/70 hover:bg-[#FF4D00] hover:text-[#FFFFFF]"
               >
                 <LogOut className="h-3.5 w-3.5" />
               </button>
@@ -275,15 +275,15 @@ export function AdminVisitorWidget() {
           </div>
 
           <div className="mt-2.5 grid grid-cols-2 gap-2 text-center">
-            <div className="rounded-lg bg-slate-800/90 px-2 py-2">
-              <div className="text-[10px] font-medium text-slate-400">오늘 방문</div>
-              <div className="mt-0.5 font-mono text-base font-extrabold text-emerald-400">
+            <div className="border border-[#FFFFFF]/20 bg-[#111111] px-2 py-2">
+              <div className="text-[10px] font-bold text-[#FFFFFF]/70">오늘 방문</div>
+              <div className="mt-0.5 font-mono text-base font-black text-[#B7FF00]">
                 {stats.todayViews.toLocaleString()}
               </div>
             </div>
-            <div className="rounded-lg bg-slate-800/90 px-2 py-2">
-              <div className="text-[10px] font-medium text-slate-400">누적 방문</div>
-              <div className="mt-0.5 font-mono text-base font-extrabold text-white">
+            <div className="border border-[#FFFFFF]/20 bg-[#111111] px-2 py-2">
+              <div className="text-[10px] font-bold text-[#FFFFFF]/70">누적 방문</div>
+              <div className="mt-0.5 font-mono text-base font-black text-[#FFFFFF]">
                 {stats.totalViews.toLocaleString()}
               </div>
             </div>

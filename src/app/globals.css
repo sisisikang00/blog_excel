@@ -1,26 +1,36 @@
 @import "tailwindcss";
 
 :root {
-  --sheet-green: #107c41;
-  --sheet-green-dark: #0b5c2f;
-  --sheet-teal: #0f9d58;
-  --sheet-canvas: #f4f7f5;
-  --sheet-surface: #ffffff;
-  --sheet-border: #dce5df;
-  --sheet-ink: #0f172a;
-  --sheet-muted: #475569;
+  --sf-orange: #ff4d00;
+  --sf-lime: #b7ff00;
+  --sf-excel-green: #00c853;
+  --sf-black: #111111;
+  --sf-white: #ffffff;
+  --sf-gray: #f4f4f4;
+  --sf-lime-tint: #f1fad7;
+  --sf-orange-tint: #fff1e8;
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
+    background-color: var(--sf-white);
+    color: var(--sf-black);
   }
 
   body {
-    background-color: var(--sheet-canvas);
-    color: var(--sheet-ink);
-    font-family: "Noto Sans KR", "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background-color: var(--sf-white);
+    color: var(--sf-black);
+    font-family: "Pretendard", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", -apple-system, BlinkMacSystemFont, sans-serif;
     -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  /* Enforce sharp right-angle geometry across all UI elements */
+  *,
+  *::before,
+  *::after {
+    border-radius: 0 !important;
   }
 
   code,
@@ -30,46 +40,48 @@
   }
 }
 
-/* Subtle spreadsheet cell grid background for hero & headers */
-.sheet-grid-bg {
-  background-color: #f4f7f5;
-  background-image:
-    linear-gradient(to right, rgba(16, 124, 65, 0.06) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(16, 124, 65, 0.06) 1px, transparent 1px);
-  background-size: 32px 24px;
+/* Slanted parallelogram accent used in logo & hero highlight */
+.sf-skew-badge {
+  display: inline-block;
+  transform: skewX(-10deg);
 }
 
-/* Article typography */
+.sf-skew-badge > span {
+  display: inline-block;
+  transform: skewX(10deg);
+}
+
+/* Article typography (sharp, high-contrast SheetFix editorial style) */
 .sheetfix-prose {
-  color: #1e293b;
+  color: #111111;
   font-size: 1.05rem;
   line-height: 1.85;
   word-break: keep-all;
 }
 
 .sheetfix-prose p {
-  margin-top: 1.1rem;
-  margin-bottom: 1.1rem;
+  margin-top: 1.15rem;
+  margin-bottom: 1.15rem;
 }
 
 .sheetfix-prose h2 {
   margin-top: 2.5rem;
   margin-bottom: 1rem;
   padding-bottom: 0.65rem;
-  border-bottom: 2px solid #e2ebe5;
-  font-size: 1.4rem;
+  border-bottom: 3px solid #111111;
+  font-size: 1.45rem;
   font-weight: 800;
   letter-spacing: -0.02em;
-  color: #0f172a;
-  scroll-margin-top: 5.5rem;
+  color: #111111;
+  scroll-margin-top: 6rem;
 }
 
 .sheetfix-prose h3 {
   margin-top: 1.75rem;
   margin-bottom: 0.75rem;
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: #0f172a;
+  font-size: 1.18rem;
+  font-weight: 800;
+  color: #111111;
 }
 
 .sheetfix-prose ul,
@@ -80,7 +92,7 @@
 }
 
 .sheetfix-prose ul {
-  list-style-type: disc;
+  list-style-type: square;
 }
 
 .sheetfix-prose ol {
@@ -93,17 +105,19 @@
 }
 
 .sheetfix-prose strong {
-  color: #0f172a;
-  font-weight: 700;
+  color: #111111;
+  font-weight: 800;
 }
 
 .sheetfix-prose blockquote {
   margin: 1.5rem 0;
   padding: 1rem 1.25rem;
-  border-left: 4px solid #107c41;
-  background-color: #f0f9f4;
-  border-radius: 0 0.5rem 0.5rem 0;
-  color: #1e293b;
+  border-left: 6px solid #ff4d00;
+  border-top: 2px solid #111111;
+  border-right: 2px solid #111111;
+  border-bottom: 2px solid #111111;
+  background-color: #f4f4f4;
+  color: #111111;
 }
 
 .sheetfix-prose table {
@@ -111,30 +125,29 @@
   border-collapse: collapse;
   margin: 1.5rem 0;
   font-size: 0.94rem;
-  overflow: hidden;
-  border: 1px solid #cbd5e1;
+  border: 2px solid #111111;
 }
 
 .sheetfix-prose th {
-  background-color: #edf5f0;
-  color: #0b5c2f;
-  font-weight: 700;
+  background-color: #b7ff00;
+  color: #111111;
+  font-weight: 800;
   text-align: left;
   padding: 0.65rem 0.85rem;
-  border: 1px solid #cbd5e1;
+  border: 2px solid #111111;
 }
 
 .sheetfix-prose td {
   padding: 0.65rem 0.85rem;
-  border: 1px solid #e2e8f0;
+  border: 1px solid #111111;
 }
 
 .sheetfix-prose pre {
   margin: 1.4rem 0;
   padding: 1rem 1.2rem;
-  background-color: #0f172a;
-  color: #e2e8f0;
-  border-radius: 0.65rem;
+  background-color: #111111;
+  color: #ffffff;
+  border: 2px solid #111111;
   overflow-x: auto;
   font-size: 0.9rem;
   line-height: 1.65;
@@ -149,11 +162,10 @@
 }
 
 .sheetfix-prose :not(pre) > code {
-  background-color: #eef7f2;
-  color: #0b5c2f;
-  border: 1px solid #cde4d6;
-  padding: 0.14rem 0.42rem;
-  border-radius: 0.35rem;
+  background-color: #f4f4f4;
+  color: #111111;
+  border: 1.5px solid #111111;
+  padding: 0.1rem 0.4rem;
   font-size: 0.88em;
-  font-weight: 600;
+  font-weight: 700;
 }

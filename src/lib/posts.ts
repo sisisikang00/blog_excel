@@ -1,4 +1,4 @@
-import { SITE_ID } from "@/lib/site";
+import { resolveDbCategories, SITE_ID } from "@/lib/site";
 import { getPublicSupabaseClient, getServerSupabaseClient } from "@/lib/supabase";
 
 export interface BlogPost {
@@ -49,7 +49,12 @@ export async function getPublishedPosts(options?: {
     .order("created_at", { ascending: false });
 
   if (options?.category && options.category !== "전체") {
-    q = q.eq("category", options.category);
+    const matched = resolveDbCategories(options.category);
+    if (matched.length === 1) {
+      q = q.eq("category", matched[0]);
+    } else {
+      q = q.in("category", matched);
+    }
   }
 
   if (options?.query && options.query.trim()) {
@@ -146,12 +151,16 @@ export function formatKoreanDate(dateString: string | null | undefined): string 
   if (!dateString) return "";
   const date = new Date(dateString);
   if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat("ko-KR", {
+  const parts = new Intl.DateTimeFormat("ko-KR", {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
     timeZone: "Asia/Seoul",
-  }).format(date);
+  }).formatToParts(date);
+  const y = parts.find((p) => p.type === "year")?.value || "";
+  const m = parts.find((p) => p.type === "month")?.value || "";
+  const d = parts.find((p) => p.type === "day")?.value || "";
+  return `${y}.${m}.${d}`;
 }
 
 export function estimateReadingMinutes(content: string): number {
