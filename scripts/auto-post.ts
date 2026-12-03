@@ -259,7 +259,9 @@ async function generateArticleWithExaone(
     body: JSON.stringify({
       model: EXAONE_MODEL,
       temperature: 0.55,
-      max_tokens: 12000,
+      max_tokens: 16384,
+      reasoning_effort: "low",
+      response_format: { type: "json_object" },
       messages: [
         { role: "system", content: SYSTEM_PROMPT },
         { role: "user", content: userPrompt },
@@ -282,12 +284,10 @@ async function generateArticleWithExaone(
   };
 
   const firstChoice = data.choices?.[0];
-  const rawContent =
-    firstChoice?.message?.content?.trim() ||
-    firstChoice?.message?.reasoning_content?.trim();
+  const rawContent = firstChoice?.message?.content?.trim();
   if (!rawContent) {
     throw new Error(
-      `EXAONE API 응답 본문이 비어 있습니다. (finish_reason=${firstChoice?.finish_reason ?? "unknown"})`
+      `EXAONE API 최종 응답(content)이 비어 있습니다. (finish_reason=${firstChoice?.finish_reason ?? "unknown"})`
     );
   }
 

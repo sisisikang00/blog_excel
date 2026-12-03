@@ -65,7 +65,7 @@ export async function getPublishedPosts(options?: {
 
   const { data, error } = await q;
   if (error || !data) {
-    console.error("[SheetFix] Failed to fetch published posts:", error?.message);
+    console.warn("[SheetFix] Failed to fetch published posts:", error?.message);
     return [];
   }
 
@@ -88,7 +88,7 @@ export async function getPublishedPostBySlug(slug: string): Promise<BlogPost | n
 
   if (error || !data) {
     if (error) {
-      console.error("[SheetFix] Failed to fetch post by slug:", error.message);
+      console.warn("[SheetFix] Failed to fetch post by slug:", error.message);
     }
     return null;
   }
