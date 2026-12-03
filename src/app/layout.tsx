@@ -1,0 +1,64 @@
+import type { Metadata } from "next";
+import "./globals.css";
+import { Header } from "@/components/Header";
+import { Footer } from "@/components/Footer";
+import { PageViewTracker } from "@/components/PageViewTracker";
+import { AdminVisitorWidget } from "@/components/AdminVisitorWidget";
+import { SITE_CONFIG } from "@/lib/site";
+
+export const metadata: Metadata = {
+  metadataBase: new URL(SITE_CONFIG.url),
+  title: {
+    default: `${SITE_CONFIG.fullName} | ${SITE_CONFIG.tagline}`,
+    template: `%s | ${SITE_CONFIG.fullName}`,
+  },
+  description: SITE_CONFIG.description,
+  openGraph: {
+    type: "website",
+    locale: SITE_CONFIG.locale,
+    url: SITE_CONFIG.url,
+    siteName: SITE_CONFIG.fullName,
+    title: `${SITE_CONFIG.fullName} | ${SITE_CONFIG.tagline}`,
+    description: SITE_CONFIG.description,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${SITE_CONFIG.fullName} | ${SITE_CONFIG.tagline}`,
+    description: SITE_CONFIG.description,
+  },
+  alternates: {
+    types: {
+      "application/rss+xml": `${SITE_CONFIG.url}/rss.xml`,
+    },
+  },
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="ko">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossOrigin="anonymous"
+        />
+        <link
+          href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet"
+        />
+      </head>
+      <body className="flex min-h-screen flex-col">
+        <Header />
+        <main className="flex-1">{children}</main>
+        <Footer />
+        <PageViewTracker />
+        <AdminVisitorWidget />
+      </body>
+    </html>
+  );
+}

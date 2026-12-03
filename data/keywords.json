@@ -1,0 +1,122 @@
+[
+  {
+    "id": 1,
+    "category": "엑셀 오류해결",
+    "keyword": "엑셀 VLOOKUP N/A 오류 원인별 해결 방법",
+    "status": "pending"
+  },
+  {
+    "id": 2,
+    "category": "구글 스프레드시트",
+    "keyword": "구글 스프레드시트 IMPORTRANGE 권한 오류 해결 기준",
+    "status": "pending"
+  },
+  {
+    "id": 3,
+    "category": "엑셀 함수·서식",
+    "keyword": "엑셀 앞자리 0 사라짐 현상 유지하는 서식 설정법",
+    "status": "pending"
+  },
+  {
+    "id": 4,
+    "category": "구글 스프레드시트",
+    "keyword": "구글 시트 날짜 형식 자동 변환 막는 입력 규칙",
+    "status": "pending"
+  },
+  {
+    "id": 5,
+    "category": "엑셀 오류해결",
+    "keyword": "엑셀 피벗테이블 새로고침 안 될 때 데이터 범위 점검법",
+    "status": "pending"
+  },
+  {
+    "id": 6,
+    "category": "엑셀 오류해결",
+    "keyword": "엑셀 SUMIFS 조건 합계 0 나올 때 텍스트 숫자 변환법",
+    "status": "pending"
+  },
+  {
+    "id": 7,
+    "category": "구글 스프레드시트",
+    "keyword": "구글 스프레드시트 QUERY 함수 파싱 오류 수정 순서",
+    "status": "pending"
+  },
+  {
+    "id": 8,
+    "category": "엑셀 실무팁",
+    "keyword": "엑셀 중복값 제거 전 조건부 서식으로 먼저 확인하는 방법",
+    "status": "pending"
+  },
+  {
+    "id": 9,
+    "category": "엑셀 실무팁",
+    "keyword": "엑셀 인쇄 시 한 페이지에 모든 열 맞추는 페이지 설정",
+    "status": "pending"
+  },
+  {
+    "id": 10,
+    "category": "구글 스프레드시트",
+    "keyword": "구글 시트 공동작업 시 특정 셀 범위만 편집 잠금 거는 법",
+    "status": "pending"
+  },
+  {
+    "id": 11,
+    "category": "엑셀 함수·서식",
+    "keyword": "엑셀 XLOOKUP 찾을 수 없음 기본값 지정과 다중 조건 활용",
+    "status": "pending"
+  },
+  {
+    "id": 12,
+    "category": "엑셀 오류해결",
+    "keyword": "엑셀 CSV 파일 열 때 한글 깨짐 방지 인코딩 순서",
+    "status": "pending"
+  },
+  {
+    "id": 13,
+    "category": "구글 스프레드시트",
+    "keyword": "구글 스프레드시트 ARRAYFORMULA 빈 행 오류 막는 조건식",
+    "status": "pending"
+  },
+  {
+    "id": 14,
+    "category": "엑셀 실무팁",
+    "keyword": "엑셀 틀 고정 행과 열 동시에 적용하는 기준 셀 선택법",
+    "status": "pending"
+  },
+  {
+    "id": 15,
+    "category": "엑셀 실무팁",
+    "keyword": "엑셀 수식 대신 값만 복사 붙여넣기 단축키와 주의사항",
+    "status": "pending"
+  },
+  {
+    "id": 16,
+    "category": "구글 스프레드시트",
+    "keyword": "구글 시트 필터 보기 기능으로 공동작업자 화면 방해 없이 정렬하기",
+    "status": "pending"
+  },
+  {
+    "id": 17,
+    "category": "엑셀 오류해결",
+    "keyword": "엑셀 IFERROR 함수로 DIV/0 오류 깔끔하게 처리하는 기준",
+    "status": "pending"
+  },
+  {
+    "id": 18,
+    "category": "엑셀 실무팁",
+    "keyword": "엑셀 셀 병합 해제 후 빈 칸에 위쪽 값 한 번에 채우기",
+    "status": "pending"
+  },
+  {
+    "id": 19,
+    "category": "구글 스프레드시트",
+    "keyword": "구글 스프레드시트 버전 기록으로 실수로 지운 수식 복구하기",
+    "status": "pending"
+  },
+  {
+    "id": 20,
+    "category": "엑셀 실무팁",
+    "keyword": "엑셀 시트 보호 암호 설정과 특정 입력 칸만 허용하는 절차",
+    "status": "pending"
+  }
+]
