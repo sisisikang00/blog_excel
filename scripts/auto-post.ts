@@ -325,7 +325,8 @@ async function searchPixabayImage(
   });
 
   for (const hit of sorted) {
-    const chosenUrl = hit.largeImageURL || hit.webformatURL;
+    // Prefer webformatURL (640px, lightweight for fast mobile LCP) over huge 1920px largeImageURL
+    const chosenUrl = hit.webformatURL || hit.largeImageURL;
     if (!chosenUrl) continue;
     if (usedIds.has(hit.id) || usedUrls.has(chosenUrl)) continue;
     usedIds.add(hit.id);

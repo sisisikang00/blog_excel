@@ -55,6 +55,20 @@ export async function generateMetadata({
   };
 }
 
+function extractFaqItems(markdown: string): Array<{ question: string; answer: string }> {
+  const items: Array<{ question: string; answer: string }> = [];
+  const regex = /\*\*Q\.\s*([^\n*]+)\*\*\s*\r?\n+([^\n#]+(?:\r?\n(?!\*\*Q\.|##)[^\n#]+)*)/g;
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(markdown)) !== null) {
+    const question = match[1].trim();
+    const answer = match[2].replace(/\s+/g, " ").trim();
+    if (question && answer) {
+      items.push({ question, answer });
+    }
+  }
+  return items;
+}
+
 export default async function PostDetailPage({ params }: PostPageProps) {
   const { slug } = await params;
   const post = await getPublishedPostBySlug(slug);
@@ -68,9 +82,58 @@ export default async function PostDetailPage({ params }: PostPageProps) {
   const readingMinutes = estimateReadingMinutes(post.content);
   const displayDate = formatKoreanDate(post.created_at).replace(/\.$/, "");
   const catMeta = resolveCategoryMeta(post.category);
+  const canonicalUrl = `${SITE_CONFIG.url}/posts/${encodeURIComponent(post.slug)}`;
+  const faqItems = extractFaqItems(post.content);
+
+  const articleJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: post.title,
+    description: post.excerpt || SITE_CONFIG.description,
+    image: post.thumbnail ? [post.thumbnail] : undefined,
+    datePublished: post.created_at,
+    dateModified: post.updated_at || post.created_at,
+    author: {
+      "@type": "Organization",
+      name: SITE_CONFIG.name,
+      url: SITE_CONFIG.url,
+    },
+    publisher: {
+      "@type": "Organization",
+      name: SITE_CONFIG.name,
+      url: SITE_CONFIG.url,
+    },
+    mainEntityOfPage: canonicalUrl,
+  };
+
+  const faqJsonLd =
+    faqItems.length > 0
+      ? {
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: faqItems.map((item) => ({
+            "@type": "Question",
+            name: item.question,
+            acceptedAnswer: {
+              "@type": "Answer",
+              text: item.answer,
+            },
+          })),
+        }
+      : null;
 
   return (
     <div className="mx-auto max-w-[1440px] px-5 pt-7 pb-6 md:px-12 lg:px-14">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }}
+      />
+      {faqJsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+        />
+      )}
       {/* Breadcrumb */}
       <nav
         aria-label="현재 위치"

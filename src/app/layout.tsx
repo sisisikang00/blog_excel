@@ -43,18 +43,6 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ko">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link
-          rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossOrigin="anonymous"
-        />
-        <link
-          href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+KR:wght@400;500;700;800;900&display=swap"
-          rel="stylesheet"
-        />
-      </head>
       <body className="flex min-h-screen flex-col bg-[#FFFFFF] text-[#111111]">
         <Header />
         <main className="flex-1">{children}</main>

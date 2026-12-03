@@ -26,6 +26,7 @@ function extractText(node: React.ReactNode): string {
 
 export function MarkdownRenderer({ content }: MarkdownRendererProps) {
   const normalized = stripLeadingH1(content);
+  let imageIndex = 0;
 
   return (
     <div className="sheetfix-prose">
@@ -42,14 +43,20 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
           },
           img: ({ src, alt }) => {
             if (!src) return null;
+            const isFirst = imageIndex === 0;
+            imageIndex += 1;
             return (
               <figure className="my-7 border-2 border-[#111111] bg-[#F4F4F4]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={String(src)}
                   alt={alt || "SheetFix 실무 참고 화면"}
-                  loading="lazy"
-                  className="w-full object-cover"
+                  width={960}
+                  height={540}
+                  loading={isFirst ? "eager" : "lazy"}
+                  decoding={isFirst ? "sync" : "async"}
+                  fetchPriority={isFirst ? "high" : "auto"}
+                  className="aspect-[16/9] w-full object-cover"
                 />
                 {alt && (
                   <figcaption className="border-t-2 border-[#111111] bg-[#FFFFFF] px-4 py-2 text-center text-xs font-bold text-[#111111]">
