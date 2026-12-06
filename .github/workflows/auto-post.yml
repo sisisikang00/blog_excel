@@ -13,10 +13,31 @@ jobs:
   auto-post:
     runs-on: ubuntu-latest
     timeout-minutes: 75
+    env:
+      EXAONE_API_KEY: ${{ secrets.EXAONE_API_KEY }}
+      EXAONE_API_URL: ${{ vars.EXAONE_API_URL }}
+      EXAONE_MODEL: ${{ vars.EXAONE_MODEL }}
+      PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      SUPABASE_STORAGE_BUCKET: ${{ vars.SUPABASE_STORAGE_BUCKET }}
+      NEXT_PUBLIC_SITE_ID: ${{ vars.NEXT_PUBLIC_SITE_ID }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Check required Actions settings
+        shell: bash
+        run: |
+          missing=0
+          for name in EXAONE_API_KEY PIXABAY_API_KEY NEXT_PUBLIC_SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing $name in repository Settings > Secrets and variables > Actions"
+              missing=1
+            fi
+          done
+          exit "$missing"
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -42,16 +63,6 @@ jobs:
           echo "[SheetFix] 수동 테스트(workflow_dispatch) 실행 - 대기 없이 즉시 발행합니다."
 
       - name: Run auto-post script
-        env:
-          EXAONE_API_KEY: ${{ secrets.EXAONE_API_KEY }}
-          EXAONE_API_URL: ${{ secrets.EXAONE_API_URL }}
-          EXAONE_MODEL: ${{ secrets.EXAONE_MODEL }}
-          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          SUPABASE_STORAGE_BUCKET: ${{ secrets.SUPABASE_STORAGE_BUCKET }}
-          NEXT_PUBLIC_SITE_ID: ${{ secrets.NEXT_PUBLIC_SITE_ID }}
         run: npx tsx scripts/auto-post.ts
 
       - name: Commit and push updated keywords.json
