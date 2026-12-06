@@ -4,8 +4,7 @@ import crypto from "node:crypto";
 import dotenv from "dotenv";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-// Load .env.local first, then .env
-dotenv.config({ path: path.resolve(process.cwd(), ".env.local") });
+// Load local settings from .env only. GitHub Actions supplies its own environment.
 dotenv.config({ path: path.resolve(process.cwd(), ".env") });
 
 interface KeywordItem {
