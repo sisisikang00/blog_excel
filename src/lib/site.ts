@@ -1,7 +1,7 @@
 export const SITE_ID = process.env.NEXT_PUBLIC_SITE_ID || "sheet-fix";
 
 export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL || "https://sheetfix.vercel.app"
+  process.env.NEXT_PUBLIC_SITE_URL || "https://sheetfix-blog.vercel.app"
 ).replace(/\/$/, "");
 
 export interface CategoryMeta {
