@@ -13,6 +13,9 @@ export const metadata: Metadata = {
     template: `%s | ${SITE_CONFIG.name}`,
   },
   description: SITE_CONFIG.description,
+  verification: {
+    google: "NCvYMSFGFBE6GwRQnuICVtoWVSeVbwBsq_Zgkq09BVk",
+  },
   icons: {
     icon: "/assets/logo/favicon.svg",
   },
