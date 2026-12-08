@@ -2,6 +2,7 @@ import React from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { headingToId } from "@/lib/posts";
+import { normalizeContent } from "@/lib/normalize-content";
 
 interface MarkdownRendererProps {
   content: string;
@@ -25,7 +26,7 @@ function extractText(node: React.ReactNode): string {
 }
 
 export function MarkdownRenderer({ content }: MarkdownRendererProps) {
-  const normalized = stripLeadingH1(content);
+  const normalized = normalizeContent(stripLeadingH1(content));
   let imageIndex = 0;
 
   return (
@@ -66,6 +67,11 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
               </figure>
             );
           },
+          pre: ({ children }) => (
+            <pre className="my-5 overflow-x-auto border-2 border-[#111111] bg-[#F4F4F4] p-4 text-sm leading-7">
+              {children}
+            </pre>
+          ),
           a: ({ href, children }) => {
             const isExternal = href?.startsWith("http");
             return (

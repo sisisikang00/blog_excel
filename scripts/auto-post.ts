@@ -3,6 +3,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import dotenv from "dotenv";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { normalizeContent } from "../src/lib/normalize-content";
 
 // Load local settings from .env only. GitHub Actions supplies its own environment.
 dotenv.config({ path: path.resolve(process.cwd(), ".env") });
@@ -84,6 +85,12 @@ const SYSTEM_PROMPT = `당신은 실무 엑셀과 구글 스프레드시트 오�
    - 본문 전체 분량(content 순수 텍스트 기준 공백 포함): 총 1,800~2,300자 (최소 1,700자 이상, 최대 2,400자 이하)
 3. 문단 및 문장 길이:
    - 한 문단은 2~3문장(공백 포함 110~170자 내외), 한 문장은 40~65자 내외로 끊어 작성하고 문단 사이 빈 줄을 둡니다.
+   - 서식 규칙(반드시 지킵니다):
+     * 소제목('##') 줄 다음에는 반드시 빈 줄을 두고 본문을 시작합니다. 소제목과 본문을 한 줄에 이어 쓰지 않습니다.
+     * 작업 순서는 '1. ', '2. ' 번호 목록으로, 여러 항목 나열은 '- ' 글머리 목록으로 쓰고 항목은 한 줄에 한 문장으로 짧게 씁니다.
+     * 수식·함수 예시·경로는 문장 속에 섞지 말고 별도 줄의 코드 블록(\`\`\`)에 넣습니다. 문장 속에서 짧게 언급할 때만 백틱(\`)으로 감쌉니다.
+     * 원인·증상·해결처럼 나란히 비교할 내용이 3개 이상이면 마크다운 표로 정리합니다. 표는 글 전체에서 1개 이하입니다.
+     * 핵심 설정값, 메뉴 이름, 오류명은 **굵게** 표시하되 한 문단에 2개 이하로 씁니다.
 4. 문체 및 금지 표현:
    - 평범하고 정확한 한국어를 사용합니다.
    - 보고서체·홍보문·번역투(~할 수 있습니다, ~를 통해, ~에 있어, ~한 모습이었어요, ~할 수 있었어요) 반복을 금지합니다.
@@ -218,7 +225,9 @@ function parseJsonFromLlm(rawText: string): GeneratedArticle {
   });
 
   // Remove accidental leading H1 from content
-  const cleanContent = parsed.content.replace(/^\s*#\s+[^\r\n]+\r?\n+/, "").trim();
+  const cleanContent = normalizeContent(
+    parsed.content.replace(/^\s*#\s+[^\r\n]+\r?\n+/, "").trim()
+  );
 
   const cleanTags = Array.isArray(parsed.tags)
     ? parsed.tags
