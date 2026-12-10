@@ -15,7 +15,7 @@ interface KeywordItem {
 }
 
 interface ImagePlanItem {
-  placement: "before_h2_1" | "before_h2_2" | "before_h2_3" | "before_h2_4";
+  placement: "before_h2_1";
   query: string;
   alt: string;
 }
@@ -68,10 +68,7 @@ const SYSTEM_PROMPT = `당신은 실무 엑셀과 구글 스프레드시트 오�
   "tags": ["핵심 태그1", "핵심 태그2", "핵심 태그3", "핵심 태그4"],
   "content": "본문 마크다운 (H1 제목은 넣지 말고 도입부부터 시작, ## 1. ~ ## 4. 소제목 4개 + ## Q&A: 자주 묻는 질문)",
   "imagePlan": [
-    { "placement": "before_h2_1", "query": "영문 1~3단어", "alt": "구체적 한국어 대체 텍스트" },
-    { "placement": "before_h2_2", "query": "서로 다른 영문 1~3단어", "alt": "구체적 한국어 대체 텍스트" },
-    { "placement": "before_h2_3", "query": "서로 다른 영문 1~3단어", "alt": "구체적 한국어 대체 텍스트" },
-    { "placement": "before_h2_4", "query": "서로 다른 영문 1~3단어", "alt": "구체적 한국어 대체 텍스트" }
+    { "placement": "before_h2_1", "query": "영문 1~3단어", "alt": "구체적 한국어 대체 텍스트" }
   ]
 }
 
@@ -89,10 +86,10 @@ const SYSTEM_PROMPT = `당신은 실무 엑셀과 구글 스프레드시트 오�
    - 보고서체·홍보문·번역투(~할 수 있습니다, ~를 통해, ~에 있어, ~한 모습이었어요, ~할 수 있었어요) 반복을 금지합니다.
    - 아래 과장·상투 수식어는 문맥상 꼭 필요한 경우가 아니면 절대 쓰지 않습니다:
      일품, 훌륭한, 탁월한, 뛰어난, 우수한, 독보적인, 완벽한, 최적의, 이상적인, 제격인, 손색없는, 남다른, 만족감, 활용성, 실용성, 편의성, 기능성, 안정성, 효율성, 완성도, 라인업, 군더더기, 감각적인, 세련된, 고급스러운, 매력적인, 돋보이는, 조화로운, 은은한, 풍부한.
-5. 사진 기획(imagePlan — 반드시 정확히 4개 반환):
-   - 핵심 단락 4개('## 1.', '## 2.', '## 3.', '## 4.')의 각 소제목 바로 위에 1장씩 넣을 수 있도록 정확히 4개 항목을 반환합니다.
-   - placement는 순서대로 "before_h2_1", "before_h2_2", "before_h2_3", "before_h2_4"로 고정합니다.
-   - query는 Pixabay 검색용 서로 다른 영문 키워드 1~3단어(예: "excel spreadsheet desk", "laptop data analytics", "office keyboard hands", "business report monitor")로 작성합니다.
+5. 사진 기획(imagePlan — 반드시 정확히 1개 반환):
+   - 글 전체를 대표하는 사진 1장만 도입부 바로 아래(첫 '## 1.' 위)에 넣습니다. 소제목마다 사진을 넣지 않습니다.
+   - placement는 "before_h2_1"로 고정합니다.
+   - query는 Pixabay 검색용 영문 키워드 1~3단어(예: "excel spreadsheet desk", "laptop data analytics")로 작성하며, 글의 핵심 주제와 직접 어울리는 평범한 업무 장면이 나오도록 고릅니다.
    - alt는 구글 SEO용 구체적 한국어 대체 텍스트로 작성하며 "이미지", "사진" 같은 뭉뚱그린 단어는 쓰지 않습니다.
    - content 안에 직접 이미지 마크다운을 넣지 마세요. 스크립트가 imagePlan을 바탕으로 자동 삽입합니다.
 
@@ -196,12 +193,8 @@ function parseJsonFromLlm(rawText: string): GeneratedArticle {
     throw new Error("EXAONE JSON 응답에 title, excerpt, content 중 누락된 필드가 있습니다.");
   }
 
-  const placements: ImagePlanItem["placement"][] = [
-    "before_h2_1",
-    "before_h2_2",
-    "before_h2_3",
-    "before_h2_4",
-  ];
+  // 사진은 글 전체를 대표하는 1장만 사용합니다.
+  const placements: ImagePlanItem["placement"][] = ["before_h2_1"];
 
   const rawPlan = Array.isArray(parsed.imagePlan) ? parsed.imagePlan : [];
   const normalizedPlan: ImagePlanItem[] = placements.map((placement, idx) => {
@@ -213,7 +206,7 @@ function parseJsonFromLlm(rawText: string): GeneratedArticle {
         FALLBACK_PIXABAY_QUERIES[idx % FALLBACK_PIXABAY_QUERIES.length],
       alt:
         item?.alt?.trim() ||
-        `${parsed.title} ${idx + 1}단계 실무 화면 안내`,
+        `${parsed.title} 실무 화면 안내`,
     };
   });
 
@@ -246,7 +239,7 @@ async function generateArticleWithExaone(
     `타깃 키워드: ${item.keyword}`,
     "",
     "위 타깃 키워드를 주제로 '시트픽스(SheetFix)' 블로그에 즉시 공개할 실무 해결 가이드를 작성하세요.",
-    "시스템 프롬프트의 분량 기준(도입부 180~250자, ## 1.~## 4. 각 300~400자, Q&A 300~450자, 전체 1,800~2,300자), 문체, 금지어, imagePlan 4개 규칙을 정확히 지키고 JSON 객체만 반환하세요.",
+    "시스템 프롬프트의 분량 기준(도입부 180~250자, ## 1.~## 4. 각 300~400자, Q&A 300~450자, 전체 1,800~2,300자), 문체, 금지어, imagePlan 1개 규칙을 정확히 지키고 JSON 객체만 반환하세요.",
   ].join("\n");
 
   const response = await fetch(EXAONE_API_URL, {
@@ -404,7 +397,7 @@ async function uploadImageToSupabase(
   }
 }
 
-async function fetchAndPrepareFourImages(
+async function fetchAndPrepareImages(
   supabase: SupabaseClient,
   imagePlan: ImagePlanItem[],
   slug: string
@@ -420,7 +413,7 @@ async function fetchAndPrepareFourImages(
     url: string;
   }> = [];
 
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < imagePlan.length; i++) {
     const plan = imagePlan[i];
     let found = await searchPixabayImage(
       plan.query,
@@ -456,32 +449,28 @@ async function fetchAndPrepareFourImages(
   return results;
 }
 
-function insertImagesBeforeH2Sections(
+/**
+ * 대표 사진 1장을 도입부 바로 아래(첫 번째 H2 소제목 위)에 넣습니다.
+ * 소제목마다 사진을 끼우지 않습니다.
+ */
+function insertLeadImage(
   markdown: string,
   images: Array<{ alt: string; url: string }>
 ): string {
-  let updated = markdown;
+  const img = images[0];
+  if (!img) return markdown;
 
-  for (let i = 0; i < 4; i++) {
-    const stepNum = i + 1;
-    const img = images[i];
-    if (!img) continue;
+  const imageBlock = `![${img.alt.replace(/[\[\]]/g, "")}](${img.url})\n\n`;
+  const firstH2 = markdown.match(/^##\s+.+$/m);
 
-    const imageBlock = `\n![${img.alt.replace(/[\[\]]/g, "")}](${img.url})\n\n`;
-    const regex = new RegExp(`(^|\\r?\\n)(##\\s+${stepNum}\\.\\s+[^\\r\\n]+)`, "m");
-
-    if (regex.test(updated)) {
-      updated = updated.replace(regex, `$1${imageBlock}$2`);
-    } else {
-      // Fallback: match the i-th H2 heading if numbering format differed slightly
-      const h2Matches = [...updated.matchAll(/^##\s+.+$/gm)];
-      const targetMatch = h2Matches[i];
-      if (targetMatch && typeof targetMatch.index === "number") {
-        const idx = targetMatch.index;
-        updated =
-          updated.slice(0, idx) + imageBlock + updated.slice(idx);
-      }
-    }
+  let updated: string;
+  if (firstH2 && typeof firstH2.index === "number") {
+    updated =
+      markdown.slice(0, firstH2.index) +
+      imageBlock +
+      markdown.slice(firstH2.index);
+  } else {
+    updated = `${markdown}\n\n${imageBlock}`;
   }
 
   return updated.replace(/\n{3,}/g, "\n\n").trim();
@@ -546,7 +535,7 @@ async function main() {
 
   const supabase = getSupabaseAdmin();
 
-  // 1. Generate article + 4 image plans via EXAONE API
+  // 1. Generate article + image plan via EXAONE API
   console.log("[SheetFix] 1/4 EXAONE API로 글 본문 및 사진 기획 생성 중...");
   const article = await generateArticleWithExaone(target);
   const slug = generateSlug(article.title, target.id);
@@ -554,17 +543,13 @@ async function main() {
     `[SheetFix] 글 생성 완료: "${article.title}" (본문 ${article.content.length}자)`
   );
 
-  // 2. Fetch 4 unique horizontal images from Pixabay & upload to Supabase Storage
-  console.log("[SheetFix] 2/4 Pixabay API 이미지 4장 확보 및 업로드 중...");
-  const images = await fetchAndPrepareFourImages(
-    supabase,
-    article.imagePlan,
-    slug
-  );
+  // 2. Fetch one representative horizontal image from Pixabay & upload to Supabase Storage
+  console.log("[SheetFix] 2/4 Pixabay API 대표 이미지 1장 확보 및 업로드 중...");
+  const images = await fetchAndPrepareImages(supabase, article.imagePlan, slug);
 
-  // 3. Insert 4 images directly above ## 1. ~ ## 4.
-  console.log("[SheetFix] 3/4 본문 소제목(## 1.~4.) 바로 위에 이미지 4장 배치 중...");
-  const finalContent = insertImagesBeforeH2Sections(article.content, images);
+  // 3. Insert the single image right above the first H2 (after the intro)
+  console.log("[SheetFix] 3/4 도입부 바로 아래에 대표 이미지 1장 배치 중...");
+  const finalContent = insertLeadImage(article.content, images);
   const thumbnailUrl = images[0].url;
 
   // 4. Immediately publish to Supabase posts table (status: "published", site_id: SITE_ID)
