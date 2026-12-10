@@ -34,6 +34,7 @@ interface PixabayHit {
   largeImageURL: string;
   imageWidth: number;
   imageHeight: number;
+  tags?: string;
 }
 
 interface PixabayResponse {
@@ -56,6 +57,69 @@ const FALLBACK_PIXABAY_QUERIES = [
   "keyboard workspace",
   "financial data screen",
 ];
+
+/**
+ * Pixabay 사진이 글 주제(엑셀/IT/업무)와 무관한 손·사람·풍경 사진으로 들어가는 문제를 막는 필터.
+ * - 태그에 손/사람/풍경 단어가 있으면 제외
+ * - 태그에 업무 관련 단어가 하나도 없으면 제외
+ */
+const BLOCKED_TAG_WORDS = [
+  "hand", "hands", "finger", "fingers", "people", "person", "man", "men", "woman",
+  "women", "girl", "boy", "face", "child", "children", "pointing", "holding",
+  "portrait", "couple", "team", "meeting", "smile", "smiling", "student", "businessman",
+  "businesswoman", "employee", "worker", "typing", "writing",
+  "mountain", "mountains", "castle", "landscape", "nature", "sky", "forest", "beach",
+  "sea", "ocean", "lake", "river", "sunset", "sunrise", "flower", "flowers", "animal",
+  "bird", "cat", "dog", "skyline", "architecture", "travel", "tourism", "holiday",
+  "vacation", "snow", "winter", "autumn", "tree", "trees", "field", "garden", "food",
+  "fashion", "wedding", "baby", "car", "road", "bridge", "church", "temple", "village",
+  "alps", "waterfall", "cloud", "clouds", "fog", "sunlight", "meadow", "farm", "horse",
+  "wine", "coffee", "cake", "fruit", "bikini", "nude", "model",
+];
+
+const ALLOWED_TAG_WORDS = [
+  "laptop", "computer", "office", "desk", "keyboard", "monitor", "screen", "spreadsheet",
+  "data", "chart", "business", "work", "workspace", "technology", "notebook", "analysis",
+  "analytics", "finance", "coding", "code", "software", "mouse", "calculator", "graph",
+  "statistics", "document", "table", "internet", "web", "digital", "programming",
+  "developer", "report", "accounting", "tablet", "network", "database", "startup",
+];
+
+function isRelevantWorkPhoto(tags: string | undefined): boolean {
+  if (!tags) return false;
+  const tokens = tags
+    .toLowerCase()
+    .split(/[,\s]+/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+  if (tokens.some((t) => BLOCKED_TAG_WORDS.includes(t))) return false;
+  return tokens.some((t) => ALLOWED_TAG_WORDS.includes(t));
+}
+
+/** 검색어에 업무 관련 단어가 없으면 laptop을 붙여서 엉뚱한 결과가 나오지 않게 한다. */
+function toSafeQuery(query: string): string {
+  const q = query
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!q) return "office laptop";
+  const words = q.split(" ");
+  if (words.some((w) => ALLOWED_TAG_WORDS.includes(w))) return q;
+  return `${words.slice(0, 2).join(" ")} laptop`;
+}
+
+const FAKE_SCREEN_PATTERN =
+  /(화면|스크린샷|캡처|메뉴|대화상자|대화 상자|창이|설정 창|결과 화면|단계별|표시된)/;
+
+/** 사진은 실제 화면이 아니므로, 화면을 보여 주는 것처럼 쓴 alt는 주제 기반의 중립 문구로 바꾼다. */
+function neutralAlt(alt: string, title: string): string {
+  const cleaned = (alt || "").replace(/\s+/g, " ").trim();
+  if (!cleaned || FAKE_SCREEN_PATTERN.test(cleaned)) {
+    return `${title} 작업을 하는 업무 환경`;
+  }
+  return cleaned;
+}
 
 const SYSTEM_PROMPT = `당신은 실무 엑셀과 구글 스프레드시트 오류 해결 및 함수 활용법을 집필하는 '시트픽스(SheetFix)' 에디터입니다.
 추상적 감상이나 겉핥기 요약을 배제하고 실제 메뉴 경로·수식 구문·오류 원인·해결 순서·예외 처리·주의사항을 구체적으로 작성합니다.
@@ -89,8 +153,8 @@ const SYSTEM_PROMPT = `당신은 실무 엑셀과 구글 스프레드시트 오�
 5. 사진 기획(imagePlan — 반드시 정확히 1개 반환):
    - 글 전체를 대표하는 사진 1장만 도입부 바로 아래(첫 '## 1.' 위)에 넣습니다. 소제목마다 사진을 넣지 않습니다.
    - placement는 "before_h2_1"로 고정합니다.
-   - query는 Pixabay 검색용 영문 키워드 1~3단어(예: "excel spreadsheet desk", "laptop data analytics")로 작성하며, 글의 핵심 주제와 직접 어울리는 평범한 업무 장면이 나오도록 고릅니다.
-   - alt는 구글 SEO용 구체적 한국어 대체 텍스트로 작성하며 "이미지", "사진" 같은 뭉뚱그린 단어는 쓰지 않습니다.
+   - query는 Pixabay 검색용 영문 키워드 1~3단어로 작성합니다. 노트북·모니터·키보드·책상·차트처럼 사물 중심으로 고르고, 손·사람·얼굴이 나오는 단어(hand, people, man, woman, typing 등)는 쓰지 않습니다. (예: "excel spreadsheet laptop", "office desk monitor")
+   - 사진은 실제 엑셀 화면이 아니라 분위기용 업무 환경 사진입니다. alt는 화면·메뉴·결과를 보여 주는 것처럼 쓰지 말고, 글 주제를 담은 중립적인 한국어 문구로 작성합니다. "이미지", "사진" 같은 뭉뚱그린 단어도 쓰지 않습니다.
    - content 안에 직접 이미지 마크다운을 넣지 마세요. 스크립트가 imagePlan을 바탕으로 자동 삽입합니다.
 
 [문체·구조 참고용 예시글 — 주제와 세부 내용은 절대 복제하지 말고, 오직 톤앤매너·구조·문단 호흡·Q&A 형식만 참고해 새 키워드로 처음부터 작성하세요]
@@ -204,9 +268,7 @@ function parseJsonFromLlm(rawText: string): GeneratedArticle {
       query:
         item?.query?.trim() ||
         FALLBACK_PIXABAY_QUERIES[idx % FALLBACK_PIXABAY_QUERIES.length],
-      alt:
-        item?.alt?.trim() ||
-        `${parsed.title} 실무 화면 안내`,
+      alt: item?.alt?.trim() || `${parsed.title} 작업을 하는 업무 환경`,
     };
   });
 
@@ -286,44 +348,60 @@ async function generateArticleWithExaone(
   return parseJsonFromLlm(rawContent);
 }
 
-async function searchPixabayImage(
+async function fetchPixabayHits(
   query: string,
   apiKey: string,
-  usedIds: Set<number>,
-  usedUrls: Set<string>
-): Promise<{ id: number; url: string } | null> {
+  category?: string
+): Promise<PixabayHit[]> {
   const url = new URL("https://pixabay.com/api/");
   url.searchParams.set("key", apiKey);
   url.searchParams.set("q", query);
   url.searchParams.set("image_type", "photo");
   url.searchParams.set("orientation", "horizontal");
   url.searchParams.set("safesearch", "true");
-  url.searchParams.set("per_page", "20");
+  url.searchParams.set("per_page", "30");
+  if (category) url.searchParams.set("category", category);
 
   const res = await fetch(url.toString());
   if (!res.ok) {
     console.warn(`[Pixabay] 검색 실패 (${res.status}) - query: ${query}`);
-    return null;
+    return [];
   }
 
   const json = (await res.json()) as PixabayResponse;
-  const hits = json.hits || [];
+  return json.hits || [];
+}
 
-  // Prefer horizontal landscape images that are not yet used
-  const sorted = [...hits].sort((a, b) => {
-    const ratioA = a.imageWidth / Math.max(1, a.imageHeight);
-    const ratioB = b.imageWidth / Math.max(1, b.imageHeight);
-    return Math.abs(ratioA - 1.6) - Math.abs(ratioB - 1.6);
-  });
+async function searchPixabayImage(
+  query: string,
+  apiKey: string,
+  usedIds: Set<number>,
+  usedUrls: Set<string>
+): Promise<{ id: number; url: string } | null> {
+  const safeQuery = toSafeQuery(query);
 
-  for (const hit of sorted) {
-    // Prefer webformatURL (640px, lightweight for fast mobile LCP) over huge 1920px largeImageURL
-    const chosenUrl = hit.webformatURL || hit.largeImageURL;
-    if (!chosenUrl) continue;
-    if (usedIds.has(hit.id) || usedUrls.has(chosenUrl)) continue;
-    usedIds.add(hit.id);
-    usedUrls.add(chosenUrl);
-    return { id: hit.id, url: chosenUrl };
+  // 컴퓨터 카테고리를 먼저 보고, 없으면 전체 카테고리에서 찾는다.
+  for (const category of ["computer", undefined]) {
+    const hits = (await fetchPixabayHits(safeQuery, apiKey, category)).filter(
+      (hit) => isRelevantWorkPhoto(hit.tags)
+    );
+
+    // Prefer horizontal landscape images that are not yet used
+    const sorted = [...hits].sort((a, b) => {
+      const ratioA = a.imageWidth / Math.max(1, a.imageHeight);
+      const ratioB = b.imageWidth / Math.max(1, b.imageHeight);
+      return Math.abs(ratioA - 1.6) - Math.abs(ratioB - 1.6);
+    });
+
+    for (const hit of sorted) {
+      // Prefer webformatURL (640px, lightweight for fast mobile LCP) over huge 1920px largeImageURL
+      const chosenUrl = hit.webformatURL || hit.largeImageURL;
+      if (!chosenUrl) continue;
+      if (usedIds.has(hit.id) || usedUrls.has(chosenUrl)) continue;
+      usedIds.add(hit.id);
+      usedUrls.add(chosenUrl);
+      return { id: hit.id, url: chosenUrl };
+    }
   }
 
   return null;
@@ -400,7 +478,8 @@ async function uploadImageToSupabase(
 async function fetchAndPrepareImages(
   supabase: SupabaseClient,
   imagePlan: ImagePlanItem[],
-  slug: string
+  slug: string,
+  title: string
 ): Promise<Array<{ placement: ImagePlanItem["placement"]; alt: string; url: string }>> {
   const pixabayKey = requireEnv("PIXABAY_API_KEY");
   await ensureStorageBucket(supabase);
@@ -434,14 +513,18 @@ async function fetchAndPrepareImages(
       }
     }
 
+    // 글과 어울리는 사진이 없으면 엉뚱한 사진을 넣지 않고 사진 없이 발행한다.
     if (!found) {
-      throw new Error(`${i + 1}번째 Pixabay 이미지를 확보하지 못했습니다.`);
+      console.warn(
+        `[SheetFix] 조건에 맞는 Pixabay 사진을 찾지 못해 사진 없이 발행합니다. (query: ${plan.query})`
+      );
+      continue;
     }
 
     const finalUrl = await uploadImageToSupabase(supabase, found.url, slug, i);
     results.push({
       placement: plan.placement,
-      alt: plan.alt,
+      alt: neutralAlt(plan.alt, title),
       url: finalUrl,
     });
   }
@@ -486,7 +569,7 @@ async function insertPostImmediatelyPublished(
     content: string;
     category: string;
     tags: string[];
-    thumbnail: string;
+    thumbnail: string | null;
     published: true;
     status: "published";
   }
@@ -543,14 +626,19 @@ async function main() {
     `[SheetFix] 글 생성 완료: "${article.title}" (본문 ${article.content.length}자)`
   );
 
-  // 2. Fetch one representative horizontal image from Pixabay & upload to Supabase Storage
+  // 2. Fetch one relevant horizontal image from Pixabay & upload to Supabase Storage
   console.log("[SheetFix] 2/4 Pixabay API 대표 이미지 1장 확보 및 업로드 중...");
-  const images = await fetchAndPrepareImages(supabase, article.imagePlan, slug);
+  const images = await fetchAndPrepareImages(
+    supabase,
+    article.imagePlan,
+    slug,
+    article.title
+  );
 
   // 3. Insert the single image right above the first H2 (after the intro)
-  console.log("[SheetFix] 3/4 도입부 바로 아래에 대표 이미지 1장 배치 중...");
+  console.log("[SheetFix] 3/4 도입부 바로 아래에 대표 이미지 배치 중...");
   const finalContent = insertLeadImage(article.content, images);
-  const thumbnailUrl = images[0].url;
+  const thumbnailUrl = images[0]?.url ?? null;
 
   // 4. Immediately publish to Supabase posts table (status: "published", site_id: SITE_ID)
   console.log(
@@ -578,7 +666,7 @@ async function main() {
   );
 
   console.log(
-    `[SheetFix] 발행 완료! slug="${slug}", thumbnail="${thumbnailUrl}", keywords.json #${target.id} -> "done"`
+    `[SheetFix] 발행 완료! slug="${slug}", thumbnail="${thumbnailUrl ?? "없음"}", keywords.json #${target.id} -> "done"`
   );
 }
 
