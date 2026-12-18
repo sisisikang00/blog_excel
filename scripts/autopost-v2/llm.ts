@@ -23,26 +23,59 @@ const API_KEY = process.env.LLM_API_KEY || process.env.EXAONE_API_KEY || "";
 const MODEL = process.env.LLM_MODEL || process.env.EXAONE_MODEL || "k-exaone_v2.5";
 const REPLAY_DIR = process.env.REPLAY_DIR || "";
 
-export async function chat(name: string, messages: ChatMessage[], temperature = 0.7): Promise<string> {
+// EXAONE는 추론형 모델이라 기존 자동 발행처럼 reasoning_effort를 낮춰 부른다(빈 값이면 안 보냄)
+const REASONING_EFFORT = process.env.LLM_REASONING_EFFORT ?? "low";
+const MAX_TOKENS = Number(process.env.LLM_MAX_TOKENS || 16384);
+const MAX_ATTEMPTS = Number(process.env.LLM_MAX_ATTEMPTS || 6);
+const RETRY_BASE_MS = Number(process.env.LLM_RETRY_BASE_MS || 20000);
+
+class ApiError extends Error {
+  constructor(message: string, public status: number, public retryAfterMs: number | null) {
+    super(message);
+  }
+}
+
+function retryAfter(res: Response): number | null {
+  const v = res.headers.get("retry-after");
+  if (!v) return null;
+  const sec = Number(v);
+  if (Number.isFinite(sec)) return Math.min(sec * 1000, 180000);
+  const at = Date.parse(v);
+  return Number.isFinite(at) ? Math.max(0, Math.min(at - Date.now(), 180000)) : null;
+}
+
+/** 429(바쁨)·5xx·네트워크 오류는 점점 길게 기다렸다 다시 부른다. 400대 다른 오류는 바로 멈춘다 */
+export async function chat(name: string, messages: ChatMessage[], temperature = 0.7, opts: { json?: boolean } = {}): Promise<string> {
   if (PROVIDER === "replay") return replay(name, messages);
 
   if (!API_KEY) throw new Error("LLM_API_KEY(또는 EXAONE_API_KEY)가 없어요");
   let lastErr: unknown;
-  for (let attempt = 1; attempt <= 3; attempt++) {
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     try {
+      const body: Record<string, unknown> = { model: MODEL, messages, temperature, max_tokens: MAX_TOKENS };
+      if (REASONING_EFFORT) body.reasoning_effort = REASONING_EFFORT;
+      if (opts.json) body.response_format = { type: "json_object" };
       const res = await fetch(API_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${API_KEY}` },
-        body: JSON.stringify({ model: MODEL, messages, temperature, max_tokens: 8000 }),
+        body: JSON.stringify(body),
       });
-      if (!res.ok) throw new Error(`모델 API ${res.status}: ${(await res.text()).slice(0, 300)}`);
-      const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-      const text = data.choices?.[0]?.message?.content?.trim();
-      if (!text) throw new Error("모델 답이 비어 있어요");
+      if (!res.ok) {
+        throw new ApiError(`모델 API ${res.status}: ${(await res.text()).slice(0, 300)}`, res.status, retryAfter(res));
+      }
+      const data = (await res.json()) as { choices?: { finish_reason?: string; message?: { content?: string | null } }[] };
+      const choice = data.choices?.[0];
+      const text = choice?.message?.content?.trim();
+      if (!text) throw new Error(`모델 답이 비어 있어요(finish_reason=${choice?.finish_reason ?? "unknown"})`);
       return stripThinking(text);
     } catch (err) {
       lastErr = err;
-      await new Promise((r) => setTimeout(r, 4000 * attempt));
+      const status = err instanceof ApiError ? err.status : 0;
+      const retryable = status === 0 || status === 408 || status === 409 || status === 429 || status >= 500;
+      if (!retryable || attempt === MAX_ATTEMPTS) break;
+      const wait = (err instanceof ApiError && err.retryAfterMs != null) ? Math.max(err.retryAfterMs, 5000) : RETRY_BASE_MS * attempt;
+      console.log(`[autopost] ${name}: ${(err as Error).message.slice(0, 120)} → ${Math.round(wait / 1000)}초 뒤 다시 시도 (${attempt}/${MAX_ATTEMPTS})`);
+      await new Promise((r) => setTimeout(r, wait));
     }
   }
   throw lastErr;
@@ -78,7 +111,7 @@ export function extractJson<T>(text: string): T {
 
 /** JSON 답을 받고, 깨져 있으면 한 번 다시 요청한다 */
 export async function chatJson<T>(name: string, messages: ChatMessage[], temperature = 0.7): Promise<T> {
-  const first = await chat(name, messages, temperature);
+  const first = await chat(name, messages, temperature, { json: true });
   try {
     return extractJson<T>(first);
   } catch (err) {
@@ -89,7 +122,7 @@ export async function chatJson<T>(name: string, messages: ChatMessage[], tempera
         role: "user",
         content: `방금 답은 JSON으로 읽히지 않았어요(${(err as Error).message}). 설명 없이 JSON 객체 하나만 다시 보내 주세요.`,
       },
-    ], 0.2);
+    ], 0.2, { json: true });
     return extractJson<T>(again);
   }
 }
