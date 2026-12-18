@@ -1,0 +1,117 @@
+name: SheetFix Auto Post v2 (예제·계산 결과 방식)
+
+# 발행되는 경우는 딱 두 가지뿐입니다.
+#  1) 아래 schedule 의 # 를 지워 예약을 켠 뒤, 예약 시간이 되었을 때
+#  2) Actions 화면에서 직접 Run workflow 를 누르고 publish 를 체크했을 때
+# PR(pull_request)에서는 항상 미리보기만 만들고 발행하지 않습니다.
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "실제로 발행할까요? (체크 안 하면 미리보기만 만들고 끝)"
+        type: boolean
+        default: false
+      topic:
+        description: "주제를 직접 정할 때만 입력 (비우면 data/keywords.json 의 pending 에서 고름)"
+        required: false
+        default: ""
+  pull_request:
+    paths:
+      - "scripts/autopost-v2/**"
+      - ".github/workflows/auto-post-v2.yml"
+  # 새 방식으로 바꾸기로 하면 아래 두 줄의 # 를 지우고,
+  # 기존 auto-post.yml 의 schedule 부분은 주석 처리하세요. (둘 다 켜 두면 하루 6편이 올라갑니다)
+  # schedule:
+  #   - cron: "0 0,6,12 * * *"   # 한국 시간 9시, 15시, 21시
+
+permissions:
+  contents: write
+
+concurrency:
+  group: auto-post-v2-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  auto-post-v2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      EXAONE_API_KEY: ${{ secrets.EXAONE_API_KEY }}
+      EXAONE_API_URL: ${{ vars.EXAONE_API_URL }}
+      EXAONE_MODEL: ${{ vars.EXAONE_MODEL }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      SUPABASE_STORAGE_BUCKET: ${{ vars.SUPABASE_STORAGE_BUCKET }}
+      NEXT_PUBLIC_SITE_ID: ${{ vars.NEXT_PUBLIC_SITE_ID }}
+      PUBLISH: ${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish)) && '1' || '0' }}
+      # PR 미리보기 때 쓸 주제 (계산 가능한 주제)
+      TOPIC: ${{ github.event_name == 'pull_request' && '엑셀 합계가 1원씩 안 맞을 때 표시 형식과 실제 값 차이 확인하기' || inputs.topic }}
+      TOPIC_CATEGORY: "엑셀 오류해결"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: 발행 여부 표시
+        run: |
+          echo "[SheetFix v2] 이벤트=${{ github.event_name }} PUBLISH=${PUBLISH}"
+          if [ "$PUBLISH" != "1" ]; then echo "[SheetFix v2] 미리보기만 만들고 발행하지 않습니다."; fi
+
+      - name: Check required Actions settings
+        shell: bash
+        run: |
+          missing=0
+          for name in EXAONE_API_KEY NEXT_PUBLIC_SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing $name in repository Settings > Secrets and variables > Actions"
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: LibreOffice·한글 글꼴 설치 (수식 실제 계산, 표 그림용)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libreoffice-calc fonts-nanum
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Random delay for natural publish time (schedule only)
+        if: github.event_name == 'schedule'
+        shell: bash
+        run: |
+          RAND_MIN=$((RANDOM % 41 + 10))
+          echo "[SheetFix v2] ${RAND_MIN}분 대기 후 시작합니다."
+          sleep $((RAND_MIN * 60))
+
+      - name: Run auto-post v2
+        run: npm run auto-post:v2
+
+      - name: 만든 글·그림·예제 파일 보관 (실행 화면 Artifacts 에서 내려받기)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: autopost-out
+          path: autopost-out/
+          if-no-files-found: ignore
+
+      - name: 발행했으면 주제 목록·기록 저장
+        if: success() && env.PUBLISH == '1' && github.event_name != 'pull_request'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/keywords.json
+          [ -f data/autopost-history.json ] && git add data/autopost-history.json
+          if git diff --staged --quiet; then
+            echo "[SheetFix v2] 바뀐 기록 없음"
+          else
+            git commit -m "chore(sheet-fix): auto-post v2 기록 갱신 [skip ci]"
+            git push
+          fi
