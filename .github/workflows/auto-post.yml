@@ -12,7 +12,7 @@ permissions:
 jobs:
   auto-post:
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 30
     env:
       EXAONE_API_KEY: ${{ secrets.EXAONE_API_KEY }}
       EXAONE_API_URL: ${{ vars.EXAONE_API_URL }}
@@ -47,20 +47,6 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
-
-      - name: Random delay for natural publish time (schedule only)
-        if: github.event_name == 'schedule'
-        shell: bash
-        run: |
-          RAND_MIN=$((RANDOM % 41 + 10))
-          echo "[SheetFix] 스케줄 실행 감지: 자연스러운 발행 시각을 위해 ${RAND_MIN}분 대기합니다."
-          sleep $((RAND_MIN * 60))
-          echo "[SheetFix] ${RAND_MIN}분 대기 완료. 자동 발행 스크립트를 시작합니다."
-
-      - name: Skip delay for manual dispatch
-        if: github.event_name == 'workflow_dispatch'
-        run: |
-          echo "[SheetFix] 수동 테스트(workflow_dispatch) 실행 - 대기 없이 즉시 발행합니다."
 
       - name: Run auto-post script
         run: npx tsx scripts/auto-post.ts
