@@ -1,7 +1,9 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import dotenv from "dotenv";
+import { pickFigure, renderFigure } from "./figure";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 // Load local settings from .env only. GitHub Actions supplies its own environment.
@@ -14,31 +16,12 @@ interface KeywordItem {
   status: "pending" | "done";
 }
 
-interface ImagePlanItem {
-  placement: "before_h2_1";
-  query: string;
-  alt: string;
-}
-
 interface GeneratedArticle {
   title: string;
   excerpt: string;
   content: string;
   tags: string[];
-  imagePlan: ImagePlanItem[];
-}
-
-interface PixabayHit {
-  id: number;
-  webformatURL: string;
-  largeImageURL: string;
-  imageWidth: number;
-  imageHeight: number;
-  tags?: string;
-}
-
-interface PixabayResponse {
-  hits?: PixabayHit[];
+  figure: unknown;
 }
 
 const SITE_ID = process.env.NEXT_PUBLIC_SITE_ID || "sheet-fix";
@@ -48,78 +31,6 @@ const KEYWORDS_PATH = path.resolve(process.cwd(), "data/keywords.json");
 const EXAONE_API_URL =
   process.env.EXAONE_API_URL || "https://api.exaone.ai/v1/chat/completions";
 const EXAONE_MODEL = process.env.EXAONE_MODEL || "k-exaone_v2.5";
-
-const FALLBACK_PIXABAY_QUERIES = [
-  "spreadsheet laptop office",
-  "data analysis computer",
-  "office desk monitor",
-  "business chart laptop",
-  "keyboard workspace",
-  "financial data screen",
-];
-
-/**
- * Pixabay 사진이 글 주제(엑셀/IT/업무)와 무관한 손·사람·풍경 사진으로 들어가는 문제를 막는 필터.
- * - 태그에 손/사람/풍경 단어가 있으면 제외
- * - 태그에 업무 관련 단어가 하나도 없으면 제외
- */
-const BLOCKED_TAG_WORDS = [
-  "hand", "hands", "finger", "fingers", "people", "person", "man", "men", "woman",
-  "women", "girl", "boy", "face", "child", "children", "pointing", "holding",
-  "portrait", "couple", "team", "meeting", "smile", "smiling", "student", "businessman",
-  "businesswoman", "employee", "worker", "typing", "writing",
-  "mountain", "mountains", "castle", "landscape", "nature", "sky", "forest", "beach",
-  "sea", "ocean", "lake", "river", "sunset", "sunrise", "flower", "flowers", "animal",
-  "bird", "cat", "dog", "skyline", "architecture", "travel", "tourism", "holiday",
-  "vacation", "snow", "winter", "autumn", "tree", "trees", "field", "garden", "food",
-  "fashion", "wedding", "baby", "car", "road", "bridge", "church", "temple", "village",
-  "alps", "waterfall", "cloud", "clouds", "fog", "sunlight", "meadow", "farm", "horse",
-  "wine", "coffee", "cake", "fruit", "bikini", "nude", "model",
-];
-
-const ALLOWED_TAG_WORDS = [
-  "laptop", "computer", "office", "desk", "keyboard", "monitor", "screen", "spreadsheet",
-  "data", "chart", "business", "work", "workspace", "technology", "notebook", "analysis",
-  "analytics", "finance", "coding", "code", "software", "mouse", "calculator", "graph",
-  "statistics", "document", "table", "internet", "web", "digital", "programming",
-  "developer", "report", "accounting", "tablet", "network", "database", "startup",
-];
-
-function isRelevantWorkPhoto(tags: string | undefined): boolean {
-  if (!tags) return false;
-  const tokens = tags
-    .toLowerCase()
-    .split(/[,\s]+/)
-    .map((t) => t.trim())
-    .filter(Boolean);
-  if (tokens.some((t) => BLOCKED_TAG_WORDS.includes(t))) return false;
-  return tokens.some((t) => ALLOWED_TAG_WORDS.includes(t));
-}
-
-/** 검색어에 업무 관련 단어가 없으면 laptop을 붙여서 엉뚱한 결과가 나오지 않게 한다. */
-function toSafeQuery(query: string): string {
-  const q = query
-    .toLowerCase()
-    .replace(/[^a-z0-9 ]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  if (!q) return "office laptop";
-  const words = q.split(" ");
-  if (words.some((w) => ALLOWED_TAG_WORDS.includes(w))) return q;
-  return `${words.slice(0, 2).join(" ")} laptop`;
-}
-
-const FAKE_SCREEN_PATTERN =
-  /(화면|스크린샷|캡처|메뉴|대화상자|대화 상자|창이|설정 창|결과 화면|단계별|표시된)/;
-
-/** 사진은 실제 화면이 아니므로, 화면을 보여 주는 것처럼 쓴 alt는 주제 기반의 중립 문구로 바꾼다. */
-function neutralAlt(alt: string, title: string): string {
-  const cleaned = (alt || "").replace(/\s+/g, " ").trim();
-  if (!cleaned || FAKE_SCREEN_PATTERN.test(cleaned)) {
-    return `${title} 작업을 하는 업무 환경`;
-  }
-  return cleaned;
-}
 
 const SYSTEM_PROMPT = `당신은 실무 엑셀과 구글 스프레드시트 오류 해결 및 함수 활용법을 집필하는 '시트픽스(SheetFix)' 에디터입니다.
 추상적 감상이나 겉핥기 요약을 배제하고 실제 메뉴 경로·수식 구문·오류 원인·해결 순서·예외 처리·주의사항을 구체적으로 작성합니다.
@@ -131,9 +42,7 @@ const SYSTEM_PROMPT = `당신은 실무 엑셀과 구글 스프레드시트 오�
   "excerpt": "메타 요약 (120~150자 한 문단으로 핵심 원인과 해결책 요약)",
   "tags": ["핵심 태그1", "핵심 태그2", "핵심 태그3", "핵심 태그4"],
   "content": "본문 마크다운 (H1 제목은 넣지 말고 도입부부터 시작, ## 1. ~ ## 4. 소제목 4개 + ## Q&A: 자주 묻는 질문)",
-  "imagePlan": [
-    { "placement": "before_h2_1", "query": "영문 1~3단어", "alt": "구체적 한국어 대체 텍스트" }
-  ]
+  "figure": { "type": "steps | compare | grid", "title": "..." }
 }
 
 [애드센스 & SEO 및 분량 기준 (공백 포함 기준)]
@@ -147,15 +56,19 @@ const SYSTEM_PROMPT = `당신은 실무 엑셀과 구글 스프레드시트 오�
    - 한 문단은 2~3문장(공백 포함 110~170자 내외), 한 문장은 40~65자 내외로 끊어 작성하고 문단 사이 빈 줄을 둡니다.
 4. 문체 및 금지 표현:
    - 평범하고 정확한 한국어를 사용합니다.
+   - 확실하지 않은 메뉴 이름, 단축키, 버전별 차이는 단정하지 않는다. 수식은 인수 개수와 참조 범위의 열 수가 맞는지 확인하고 쓴다.
+   - 직접 써 봤다는 식의 경험담, 효과 보장, 근거 없는 수치는 쓰지 않는다.
    - 보고서체·홍보문·번역투(~할 수 있습니다, ~를 통해, ~에 있어, ~한 모습이었어요, ~할 수 있었어요) 반복을 금지합니다.
    - 아래 과장·상투 수식어는 문맥상 꼭 필요한 경우가 아니면 절대 쓰지 않습니다:
      일품, 훌륭한, 탁월한, 뛰어난, 우수한, 독보적인, 완벽한, 최적의, 이상적인, 제격인, 손색없는, 남다른, 만족감, 활용성, 실용성, 편의성, 기능성, 안정성, 효율성, 완성도, 라인업, 군더더기, 감각적인, 세련된, 고급스러운, 매력적인, 돋보이는, 조화로운, 은은한, 풍부한.
-5. 사진 기획(imagePlan — 반드시 정확히 1개 반환):
-   - 글 전체를 대표하는 사진 1장만 도입부 바로 아래(첫 '## 1.' 위)에 넣습니다. 소제목마다 사진을 넣지 않습니다.
-   - placement는 "before_h2_1"로 고정합니다.
-   - query는 Pixabay 검색용 영문 키워드 1~3단어로 작성합니다. 노트북·모니터·키보드·책상·차트처럼 사물 중심으로 고르고, 손·사람·얼굴이 나오는 단어(hand, people, man, woman, typing 등)는 쓰지 않습니다. (예: "excel spreadsheet laptop", "office desk monitor")
-   - 사진은 실제 엑셀 화면이 아니라 분위기용 업무 환경 사진입니다. alt는 화면·메뉴·결과를 보여 주는 것처럼 쓰지 말고, 글 주제를 담은 중립적인 한국어 문구로 작성합니다. "이미지", "사진" 같은 뭉뚱그린 단어도 쓰지 않습니다.
-   - content 안에 직접 이미지 마크다운을 넣지 마세요. 스크립트가 imagePlan을 바탕으로 자동 삽입합니다.
+5. 설명 그림(figure, 반드시 1개)
+- 사진은 쓰지 않는다. 글의 핵심을 한눈에 보여 주는 그림의 내용만 정하면 프로그램이 그려서 첫 \`## 1.\` 위에 넣는다.
+- 본문에 실제로 쓴 내용만 넣고, 본문에 없는 수치·메뉴·수식을 새로 만들지 않는다. 수식과 메뉴 이름은 본문과 똑같이 쓴다.
+- 세 종류 중 글에 가장 맞는 하나를 고른다:
+  1) 순서를 설명하는 글: { "type": "steps", "title": "32자 이내", "steps": [{ "title": "34자 이내", "detail": "60자 이내" }] } (3~5개)
+  2) 둘을 비교하는 글: { "type": "compare", "title": "32자 이내", "left": { "title": "22자 이내", "items": ["42자 이내"] }, "right": { "title": "22자 이내", "items": ["42자 이내"] } } (items 2~4개)
+  3) 표의 전후를 보여 주는 글: { "type": "grid", "title": "32자 이내", "panels": [{ "title": "24자 이내", "rows": [["머리글", "머리글"], ["값", "값"]], "bad": ["B2"], "good": [], "note": "짧은 설명" }] } (panels 1~2개, rows 2~6줄, 열 4개 이하, 셀 값은 12자 이내, bad는 문제가 있는 셀 주소, good은 고쳐진 셀 주소)
+- 글자 수 제한을 넘기지 않는다. 메뉴, 단축키, 수식은 백틱(\`)으로 감싼다.
 
 [문체·구조 참고용 예시글 — 주제와 세부 내용은 절대 복제하지 말고, 오직 톤앤매너·구조·문단 호흡·Q&A 형식만 참고해 새 키워드로 처음부터 작성하세요]
 # 엑셀 VLOOKUP N/A 오류 원인별 해결 방법
@@ -257,21 +170,6 @@ function parseJsonFromLlm(rawText: string): GeneratedArticle {
     throw new Error("EXAONE JSON 응답에 title, excerpt, content 중 누락된 필드가 있습니다.");
   }
 
-  // 사진은 글 전체를 대표하는 1장만 사용합니다.
-  const placements: ImagePlanItem["placement"][] = ["before_h2_1"];
-
-  const rawPlan = Array.isArray(parsed.imagePlan) ? parsed.imagePlan : [];
-  const normalizedPlan: ImagePlanItem[] = placements.map((placement, idx) => {
-    const item = rawPlan[idx];
-    return {
-      placement,
-      query:
-        item?.query?.trim() ||
-        FALLBACK_PIXABAY_QUERIES[idx % FALLBACK_PIXABAY_QUERIES.length],
-      alt: item?.alt?.trim() || `${parsed.title} 작업을 하는 업무 환경`,
-    };
-  });
-
   // Remove accidental leading H1 from content
   const cleanContent = parsed.content.replace(/^\s*#\s+[^\r\n]+\r?\n+/, "").trim();
 
@@ -287,7 +185,7 @@ function parseJsonFromLlm(rawText: string): GeneratedArticle {
     excerpt: parsed.excerpt.trim(),
     content: cleanContent,
     tags: cleanTags.length > 0 ? cleanTags : ["엑셀", "구글 스프레드시트", "오류해결"],
-    imagePlan: normalizedPlan,
+    figure: parsed.figure,
   };
 }
 
@@ -301,7 +199,7 @@ async function generateArticleWithExaone(
     `타깃 키워드: ${item.keyword}`,
     "",
     "위 타깃 키워드를 주제로 '시트픽스(SheetFix)' 블로그에 즉시 공개할 실무 해결 가이드를 작성하세요.",
-    "시스템 프롬프트의 분량 기준(도입부 180~250자, ## 1.~## 4. 각 300~400자, Q&A 300~450자, 전체 1,800~2,300자), 문체, 금지어, imagePlan 1개 규칙을 정확히 지키고 JSON 객체만 반환하세요.",
+    "시스템 프롬프트의 분량 기준(도입부 180~250자, ## 1.~## 4. 각 300~400자, Q&A 300~450자, 전체 1,800~2,300자), 문체, 금지어, figure 1개 규칙을 정확히 지키고 JSON 객체만 반환하세요.",
   ].join("\n");
 
   const response = await fetch(EXAONE_API_URL, {
@@ -348,65 +246,6 @@ async function generateArticleWithExaone(
   return parseJsonFromLlm(rawContent);
 }
 
-async function fetchPixabayHits(
-  query: string,
-  apiKey: string,
-  category?: string
-): Promise<PixabayHit[]> {
-  const url = new URL("https://pixabay.com/api/");
-  url.searchParams.set("key", apiKey);
-  url.searchParams.set("q", query);
-  url.searchParams.set("image_type", "photo");
-  url.searchParams.set("orientation", "horizontal");
-  url.searchParams.set("safesearch", "true");
-  url.searchParams.set("per_page", "30");
-  if (category) url.searchParams.set("category", category);
-
-  const res = await fetch(url.toString());
-  if (!res.ok) {
-    console.warn(`[Pixabay] 검색 실패 (${res.status}) - query: ${query}`);
-    return [];
-  }
-
-  const json = (await res.json()) as PixabayResponse;
-  return json.hits || [];
-}
-
-async function searchPixabayImage(
-  query: string,
-  apiKey: string,
-  usedIds: Set<number>,
-  usedUrls: Set<string>
-): Promise<{ id: number; url: string } | null> {
-  const safeQuery = toSafeQuery(query);
-
-  // 컴퓨터 카테고리를 먼저 보고, 없으면 전체 카테고리에서 찾는다.
-  for (const category of ["computer", undefined]) {
-    const hits = (await fetchPixabayHits(safeQuery, apiKey, category)).filter(
-      (hit) => isRelevantWorkPhoto(hit.tags)
-    );
-
-    // Prefer horizontal landscape images that are not yet used
-    const sorted = [...hits].sort((a, b) => {
-      const ratioA = a.imageWidth / Math.max(1, a.imageHeight);
-      const ratioB = b.imageWidth / Math.max(1, b.imageHeight);
-      return Math.abs(ratioA - 1.6) - Math.abs(ratioB - 1.6);
-    });
-
-    for (const hit of sorted) {
-      // Prefer webformatURL (640px, lightweight for fast mobile LCP) over huge 1920px largeImageURL
-      const chosenUrl = hit.webformatURL || hit.largeImageURL;
-      if (!chosenUrl) continue;
-      if (usedIds.has(hit.id) || usedUrls.has(chosenUrl)) continue;
-      usedIds.add(hit.id);
-      usedUrls.add(chosenUrl);
-      return { id: hit.id, url: chosenUrl };
-    }
-  }
-
-  return null;
-}
-
 async function ensureStorageBucket(supabase: SupabaseClient): Promise<void> {
   const { data: buckets, error } = await supabase.storage.listBuckets();
   if (error) {
@@ -427,113 +266,35 @@ async function ensureStorageBucket(supabase: SupabaseClient): Promise<void> {
   }
 }
 
-async function uploadImageToSupabase(
-  supabase: SupabaseClient,
-  sourceUrl: string,
-  slug: string,
-  index: number
-): Promise<string> {
+async function makeFigure(
+  supabase: SupabaseClient | null,
+  article: GeneratedArticle,
+  fileName: string,
+  upload: boolean
+): Promise<string | null> {
+  const spec = pickFigure(article.figure, article.title, article.content);
+  if (!spec) {
+    console.warn("[figure] 그림 없이 발행합니다.");
+    return null;
+  }
+  const outFile = path.join(os.tmpdir(), `${fileName}.png`);
   try {
-    const res = await fetch(sourceUrl);
-    if (!res.ok) {
-      throw new Error(`이미지 다운로드 실패 (${res.status})`);
-    }
-    const contentType = res.headers.get("content-type") || "image/jpeg";
-    const ext = contentType.includes("png")
-      ? "png"
-      : contentType.includes("webp")
-        ? "webp"
-        : "jpg";
-    const buffer = Buffer.from(await res.arrayBuffer());
-    const storagePath = `${SITE_ID}/${slug}-${index + 1}.${ext}`;
-
-    const { error: uploadError } = await supabase.storage
+    renderFigure(spec, "sheet-fix", outFile);
+    if (!upload || !supabase) return outFile;
+    const filePath = `figures/sheet-fix/${fileName}.png`;
+    const { error } = await supabase.storage
       .from(STORAGE_BUCKET)
-      .upload(storagePath, buffer, {
-        contentType,
-        upsert: true,
-      });
-
-    if (uploadError) {
-      throw uploadError;
-    }
-
-    const { data } = supabase.storage
-      .from(STORAGE_BUCKET)
-      .getPublicUrl(storagePath);
-
-    if (data?.publicUrl) {
-      return data.publicUrl;
-    }
-    return sourceUrl;
+      .upload(filePath, fs.readFileSync(outFile), { contentType: "image/png", upsert: true });
+    if (error) throw error;
+    return supabase.storage.from(STORAGE_BUCKET).getPublicUrl(filePath).data.publicUrl;
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    console.warn(
-      `[Storage] ${index + 1}번 이미지 업로드 실패 -> Pixabay 원본 URL로 폴백 (${msg})`
-    );
-    return sourceUrl;
+    console.warn("[figure] 그림을 만들지 못해 그림 없이 발행합니다:", err instanceof Error ? err.message : err);
+    return null;
   }
-}
-
-async function fetchAndPrepareImages(
-  supabase: SupabaseClient,
-  imagePlan: ImagePlanItem[],
-  slug: string,
-  title: string
-): Promise<Array<{ placement: ImagePlanItem["placement"]; alt: string; url: string }>> {
-  const pixabayKey = requireEnv("PIXABAY_API_KEY");
-  await ensureStorageBucket(supabase);
-
-  const usedIds = new Set<number>();
-  const usedUrls = new Set<string>();
-  const results: Array<{
-    placement: ImagePlanItem["placement"];
-    alt: string;
-    url: string;
-  }> = [];
-
-  for (let i = 0; i < imagePlan.length; i++) {
-    const plan = imagePlan[i];
-    let found = await searchPixabayImage(
-      plan.query,
-      pixabayKey,
-      usedIds,
-      usedUrls
-    );
-
-    if (!found) {
-      for (const fallbackQuery of FALLBACK_PIXABAY_QUERIES) {
-        found = await searchPixabayImage(
-          fallbackQuery,
-          pixabayKey,
-          usedIds,
-          usedUrls
-        );
-        if (found) break;
-      }
-    }
-
-    // 글과 어울리는 사진이 없으면 엉뚱한 사진을 넣지 않고 사진 없이 발행한다.
-    if (!found) {
-      console.warn(
-        `[SheetFix] 조건에 맞는 Pixabay 사진을 찾지 못해 사진 없이 발행합니다. (query: ${plan.query})`
-      );
-      continue;
-    }
-
-    const finalUrl = await uploadImageToSupabase(supabase, found.url, slug, i);
-    results.push({
-      placement: plan.placement,
-      alt: neutralAlt(plan.alt, title),
-      url: finalUrl,
-    });
-  }
-
-  return results;
 }
 
 /**
- * 대표 사진 1장을 도입부 바로 아래(첫 번째 H2 소제목 위)에 넣습니다.
+ * 대표 그림 1장을 도입부 바로 아래(첫 번째 H2 소제목 위)에 넣습니다.
  * 소제목마다 사진을 끼우지 않습니다.
  */
 function insertLeadImage(
@@ -619,21 +380,20 @@ async function main() {
   const supabase = getSupabaseAdmin();
 
   // 1. Generate article + image plan via EXAONE API
-  console.log("[SheetFix] 1/4 EXAONE API로 글 본문 및 사진 기획 생성 중...");
+  console.log("[SheetFix] 1/4 EXAONE API로 글 본문 및 그림 구성 생성 중...");
   const article = await generateArticleWithExaone(target);
   const slug = generateSlug(article.title, target.id);
   console.log(
     `[SheetFix] 글 생성 완료: "${article.title}" (본문 ${article.content.length}자)`
   );
 
-  // 2. Fetch one relevant horizontal image from Pixabay & upload to Supabase Storage
-  console.log("[SheetFix] 2/4 Pixabay API 대표 이미지 1장 확보 및 업로드 중...");
-  const images = await fetchAndPrepareImages(
-    supabase,
-    article.imagePlan,
-    slug,
-    article.title
-  );
+  // 2. 글 내용을 설명하는 그림 1장을 그려서 Supabase Storage에 올린다.
+  console.log("[SheetFix] 2/4 설명 그림 만드는 중...");
+  await ensureStorageBucket(supabase);
+  const figureUrl = await makeFigure(supabase, article, slug, true);
+  const images = figureUrl
+    ? [{ url: figureUrl, alt: `${article.title} 핵심 내용을 정리한 그림` }]
+    : [];
 
   // 3. Insert the single image right above the first H2 (after the intro)
   console.log("[SheetFix] 3/4 도입부 바로 아래에 대표 이미지 배치 중...");

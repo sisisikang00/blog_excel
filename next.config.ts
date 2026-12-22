@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
   images: {
     unoptimized: true,
     remotePatterns: [
+      { protocol: "https", hostname: "sheetfix.sisidetail.space" },
       {
         protocol: "https",
         hostname: "**.supabase.co",

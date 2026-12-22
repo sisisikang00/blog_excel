@@ -118,5 +118,77 @@
     "category": "엑셀 실무팁",
     "keyword": "엑셀 시트 보호 암호 설정과 특정 입력 칸만 허용하는 절차",
     "status": "done"
+  },
+  {
+    "id": 21,
+    "category": "엑셀 오류해결",
+    "keyword": "엑셀 수식 결과 대신 수식 그대로 보일 때 해결 방법",
+    "status": "pending"
+  },
+  {
+    "id": 22,
+    "category": "엑셀 함수·서식",
+    "keyword": "엑셀 COUNTIFS 여러 조건 개수 세기와 날짜 조건 넣는 법",
+    "status": "pending"
+  },
+  {
+    "id": 23,
+    "category": "엑셀 실무팁",
+    "keyword": "엑셀 드롭다운 목록 만들기와 항목 추가하는 방법",
+    "status": "pending"
+  },
+  {
+    "id": 24,
+    "category": "구글 스프레드시트",
+    "keyword": "구글 시트 체크박스 개수 세기와 완료율 계산 방법",
+    "status": "pending"
+  },
+  {
+    "id": 25,
+    "category": "엑셀 오류해결",
+    "keyword": "엑셀 순환 참조 경고 원인 셀 찾고 없애는 순서",
+    "status": "pending"
+  },
+  {
+    "id": 26,
+    "category": "엑셀 함수·서식",
+    "keyword": "엑셀 INDEX MATCH로 왼쪽 열 값 찾는 수식",
+    "status": "pending"
+  },
+  {
+    "id": 27,
+    "category": "엑셀 실무팁",
+    "keyword": "엑셀 텍스트 나누기로 주소와 이름 열 분리하는 방법",
+    "status": "pending"
+  },
+  {
+    "id": 28,
+    "category": "구글 스프레드시트",
+    "keyword": "구글 시트 조건부 서식 행 전체 색칠하는 맞춤 수식",
+    "status": "pending"
+  },
+  {
+    "id": 29,
+    "category": "엑셀 오류해결",
+    "keyword": "엑셀 날짜가 숫자로 보일 때 날짜 서식으로 바꾸는 방법",
+    "status": "pending"
+  },
+  {
+    "id": 30,
+    "category": "엑셀 함수·서식",
+    "keyword": "엑셀 DATEDIF로 근속 기간 년 개월 계산하는 수식",
+    "status": "pending"
+  },
+  {
+    "id": 31,
+    "category": "엑셀 실무팁",
+    "keyword": "엑셀 인쇄할 때 제목 행 모든 페이지에 반복하는 설정",
+    "status": "pending"
+  },
+  {
+    "id": 32,
+    "category": "구글 스프레드시트",
+    "keyword": "구글 시트 VLOOKUP 다른 시트에서 값 가져오는 방법",
+    "status": "pending"
   }
 ]
